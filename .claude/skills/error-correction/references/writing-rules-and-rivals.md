@@ -12,7 +12,7 @@ Contents: 1 Why here. 2 The rule card. 3 The rival form. 4 Worked examples. 5 A 
 
 ## 2. The rule card
 
-For every rule you write or change in a skill, four steps. Do them in your head or in the review receipt. The result shows in the rule's wording and tags.
+For every rule you write or change in a skill, four steps. Do them in your head or in your working notes. The result shows in the rule's wording and tags.
 
 1. **What does it rest on?** Say which, and label it in the text:
    - an owner theory's principle or section, cited (in hard-to-vary's words, a dependency);
@@ -24,7 +24,7 @@ For every rule you write or change in a skill, four steps. Do them in your head 
 3. **Swap its specifics.** Replace any number, list or example with a near neighbour, and ask whether the swapped rule still does every job on the theory's cases. If it does, the specific is *loose*. Write what is actually held instead ("noticeable before the turn"), or, if the looseness is harmless, say so plainly ("twice is a rule of thumb"; hard-to-vary's `by-domain.md` calls a harmless loose part *free*).
 4. **Walk the theory's own cases through it.** Take the cases the owner theory itself names (the bomb under the table, Joffrey, *Psycho*, "the door dilated", *Chronicle of a Death Foretold*). First say what each case is a case of, in the theory's own words, since one case can serve more than one point (the bomb is the theory's case of both suspense and surprise). Then walk each through the rule. If one of them comes out wrong under the rule, the rule contradicts the theory.
 
-Do not mass-edit the existing rules to apply the card. Apply it to rules in any section you touch for another reason, and record what it found in that change's review receipt.
+Do not mass-edit the existing rules to apply the card. Apply it to rules in any section you touch for another reason, and record what it found in your working notes.
 
 ## 3. The rival form
 
@@ -37,7 +37,7 @@ When a book's view differs from an owner theory, the skill follows the theory an
 - **Status:** *untested*, or *run on <case>: <what happened>*.
 - **One home.** Each rival lives in one place. Other files point to it. Copies drift.
 
-When a kept case or a real draft is run, check which recorded rivals it can serve, and add the result to their status. A failed prediction shows only that the side's rule, how the case was read, and how the case was chosen cannot all be right (foundation, Part IX, K3); which to change is a new guess. The theory stays frozen. A result against it goes to the owner as a question.
+When a kept case or a real draft is run, check which recorded rivals it can serve, and add the result to their status. A failed prediction shows only that the side's rule, how the case was read, and how the case was chosen cannot all be right (see hard-to-vary's `testing-against-cases.md`); which to change is a new guess. The theory stays frozen. A result against it goes to the owner as a question.
 
 ## 4. Worked examples
 
@@ -51,7 +51,7 @@ A new module is a new explanation. Build it with hard-to-vary's `building.md`:
 - note what was cut;
 - walk the parts through earlier cases.
 
-Put every rule through the card and every rival through the form. Give the module a row in its skill's map and a node in the diagram. Then get it reviewed by theory-checker and use-tester.
+Put every rule through the card and every rival through the form. Give the module a row in its skill's map and a node in the diagram. Then run the add-source skill's `scripts/check_maps.py` to verify the skill's map and pointers.
 
 ## 6. Traps
 

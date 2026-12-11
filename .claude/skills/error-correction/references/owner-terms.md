@@ -4,7 +4,7 @@ The workshop's commonest error has been drift in the owner's terms: a word used 
 
 **How to read it.**
 - The four owner theories in `sources/` are the authority. Words in curly quotes followed by a place in brackets are the theory's exact words (never more than 15). Plain quotation marks ("like this") mark examples, workshop phrases and names, never the theory's exact words. Everything else is a summary.
-- *The workshop's reading* means how the skills read a point the theory leaves open. It is not the theory's own claim. Where the owner has been asked, the question number is given (Q1 to Q8, S1 to S13, in `22 Questions - meanings only you can settle.md`). While a question is open (its status in that file says so), keep the skills' labelled stopgap reading (the one they use until the owner answers), and never write it as settled; once it is answered, the answer governs.
+- *The workshop's reading* means how the skills read a point the theory leaves open. It is not the theory's own claim. Where an open interpretive question has a workshop label (Q1 to Q8, S1 to S13), keep the skills' labelled working reading and never state it as settled by the theory itself unless a revised theory file in `sources/` settles it.
 - *Owning skill* names the craft skill whose Words paragraph defines the term for use. (A Words paragraph is the paragraph near the top of a skill's SKILL.md that fixes what each word means.) Where no Words paragraph defines it, the block says where the term is used.
 - H numbers (H5, H7 and so on) point to errors in the workshop's error history, so a reviewer can see what went wrong before. H23 is the general case: one word used in several senses across the skills.
 

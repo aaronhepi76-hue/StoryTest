@@ -67,15 +67,27 @@ def check_file(sheet_path, theory_texts, shown_name):
     return problems, good
 
 
+SCRIPT_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
+
+
 def main():
     arguments = sys.argv[1:]
-    repository_root = os.path.abspath(arguments[0] if arguments else ".")
+    if arguments:
+        repository_root = os.path.abspath(arguments[0])
+    else:
+        cwd = os.path.abspath(".")
+        repository_root = cwd if os.path.isdir(os.path.join(cwd, "sources")) else SCRIPT_REPO_ROOT
     files = arguments[1:] or [os.path.join(repository_root, TERM_SHEET)]
     theory_texts = {}
-    for name, file_name in THEORY_FILES.items():
-        with open(os.path.join(repository_root, "sources", file_name), encoding="utf-8") as theory_file:
-            theory_texts[name] = theory_file.read()
     problems, good = [], 0
+    for name, file_name in THEORY_FILES.items():
+        theory_path = os.path.join(repository_root, "sources", file_name)
+        if not os.path.exists(theory_path):
+            problems.append(f"sources/{file_name}: missing")
+            theory_texts[name] = ""
+            continue
+        with open(theory_path, encoding="utf-8") as theory_file:
+            theory_texts[name] = theory_file.read()
     for path in files:
         if not os.path.exists(path):
             problems.append(f"{os.path.relpath(path, repository_root)}: missing")

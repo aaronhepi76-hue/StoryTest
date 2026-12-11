@@ -32,7 +32,16 @@ import sys
 import tempfile
 import unittest
 
-SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "apply_exact_edits.py")
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(SCRIPT_DIR, "apply_exact_edits.py")
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+_prev_dont_write_bytecode = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+try:
+    import apply_exact_edits
+finally:
+    sys.dont_write_bytecode = _prev_dont_write_bytecode
 
 SAMPLE_DRAFT = """# Sample Story: draft 1
 
@@ -391,6 +400,363 @@ class TestApplyExactEdits(unittest.TestCase):
         self.assertEqual(res.returncode, 0)
         self.assertIn("Edit-order JSON format:", res.stdout)
         self.assertIn("untouched_sections", res.stdout)
+
+    def test_api_section_selector_validation_rejects_empty_whitespace_and_bare_hashes(self):
+        invalid_selectors = [
+            "",
+            "   ",
+            "\t\n",
+            "#",
+            "##",
+            "##   ",
+            "###",
+            "###   ",
+            "# H1 Heading",
+            "### H3 Subheading",
+            "##NoSpaceTitle",
+            "#NoSpaceTitle",
+            None,
+            123,
+        ]
+        sample_sections = apply_exact_edits.split_sections_by_h2(SAMPLE_DRAFT)
+        no_h2_sections = [(None, "Draft with no H2 headings.\n")]
+        for bad in invalid_selectors:
+            with self.subTest(selector=bad):
+                with self.assertRaises(ValueError):
+                    apply_exact_edits.normalize_section_selector(bad)
+                with self.assertRaises(ValueError):
+                    apply_exact_edits.heading_matches_selector("## 1. Opening", bad)
+                with self.assertRaises(ValueError):
+                    apply_exact_edits.match_h2_sections(sample_sections, bad)
+                with self.assertRaises(ValueError):
+                    apply_exact_edits.match_h2_sections(no_h2_sections, bad)
+                with self.assertRaises(ValueError):
+                    apply_exact_edits.extract_story_paragraphs(SAMPLE_DRAFT, section_prefixes=[bad])
+                with self.assertRaises(ValueError):
+                    apply_exact_edits.count_story_text(SAMPLE_DRAFT, section_prefixes=[bad])
+
+        self.assertEqual(apply_exact_edits.normalize_section_selector("1. Opening"), "## 1. Opening")
+        self.assertEqual(apply_exact_edits.normalize_section_selector("  ## 1. Opening  "), "## 1. Opening")
+        self.assertEqual(apply_exact_edits.heading_matches_selector("## 1. Opening", "1. Opening"), "exact")
+        self.assertEqual(apply_exact_edits.heading_matches_selector("## 1. Opening", "1."), "prefix")
+
+    def test_cli_untouched_sections_rejects_empty_whitespace_bare_hash_and_invalid_types(self):
+        single_src = os.path.join(self.tmpdir.name, "single-h2.md")
+        single_tgt = os.path.join(self.tmpdir.name, "single-h2-v2.md")
+        with open(single_src, "w", encoding="utf-8") as handle:
+            handle.write("# Title\n\n## Only Section\n\n unchanged line.\n\n## Other\n\nEdit me.\n")
+
+        bad_untouched_cases = [
+            [""],
+            ["   "],
+            ["#"],
+            ["##"],
+            ["##   "],
+            ["###   "],
+            ["# Title"],
+            [{"section": ""}],
+            [{"section": "   "}],
+            [{"section": "##   "}],
+            [123],
+            [None],
+            [{"section": 99}],
+        ]
+        for bad_list in bad_untouched_cases:
+            with self.subTest(untouched_sections=bad_list):
+                order_path = self.write_order(
+                    {
+                        "source": single_src,
+                        "target": single_tgt,
+                        "edits": [{"id": "F1", "find": "Edit me.", "replace": "Edited line."}],
+                        "checks": {"untouched_sections": bad_list},
+                    }
+                )
+                res = run_cli("--edits", order_path)
+                self.assertEqual(res.returncode, 1)
+                self.assertFalse(os.path.exists(single_tgt))
+                self.assertIn("Untouched section #1", res.stderr)
+                self.assertNotIn("Traceback", res.stderr)
+
+        # Bare title without '##' and '## Verify' remain valid in untouched_sections.
+        valid_tgt = os.path.join(self.tmpdir.name, "valid-untouched-v2.md")
+        valid_order = self.write_order(
+            {
+                "source": self.src,
+                "target": valid_tgt,
+                "edits": [{"id": "F1", "find": "The watchman checked the lock.", "replace": "The guard tried the latch."}],
+                "checks": {"untouched_sections": ["1. Opening", "## Verify"]},
+            }
+        )
+        res_valid = run_cli("--edits", valid_order)
+        self.assertEqual(res_valid.returncode, 0, msg=res_valid.stderr + res_valid.stdout)
+        self.assertTrue(os.path.exists(valid_tgt))
+
+    def test_cli_count_section_rejects_empty_whitespace_and_bare_hashes(self):
+        for sel in ["", "   ", "#", "##", "##   ", "###   ", "### Subheading"]:
+            with self.subTest(selector=sel):
+                res = run_cli("--count", self.src, "--section", sel)
+                self.assertEqual(res.returncode, 1)
+                self.assertEqual(res.stdout, "")
+                self.assertIn("ERROR:", res.stderr)
+                self.assertNotIn("Traceback", res.stderr)
+
+    def test_count_section_rejects_verify_section_variants_cli_and_api(self):
+        for sel in ["## Verify", "Verify", "verify", "## VERIFY", "## Verify [from: 09 step 7]"]:
+            with self.subTest(selector=sel):
+                res = run_cli("--count", self.src, "--section", sel)
+                self.assertEqual(res.returncode, 1)
+                self.assertEqual(res.stdout, "")
+                self.assertIn("Verify", res.stderr)
+                self.assertNotIn("Traceback", res.stderr)
+
+        # Partial mid-word prefix '## Ver' does not boundary-match '## Verify' and exits 1 cleanly.
+        res_partial = run_cli("--count", self.src, "--section", "## Ver")
+        self.assertEqual(res_partial.returncode, 1)
+        self.assertEqual(res_partial.stdout, "")
+        self.assertIn("matched 0 sections", res_partial.stderr)
+        self.assertNotIn("Traceback", res_partial.stderr)
+
+        # Any H2 heading inside/after the trailing '## Verify' block is also excluded from story counts.
+        post_verify = os.path.join(self.tmpdir.name, "post-verify.md")
+        with open(post_verify, "w", encoding="utf-8") as handle:
+            handle.write("# Draft\n\n## 1. Scene\n\nStory words.\n\n## Verify\n\n- Check.\n\n## Audit Appendix\n\nMeta note.\n")
+        res_post = run_cli("--count", post_verify, "--section", "## Audit Appendix")
+        self.assertEqual(res_post.returncode, 1)
+        self.assertEqual(res_post.stdout, "")
+        self.assertIn("matched 0 sections", res_post.stderr)
+        self.assertIn("Verify", res_post.stderr)
+
+        for api_sel in ["## Verify", "Verify", "## Verify [from: 09]"]:
+            with self.assertRaises(ValueError):
+                apply_exact_edits.count_story_text(SAMPLE_DRAFT, section_prefixes=[api_sel])
+
+        # File containing BOTH '## Verify the Alibi' and '## Verify':
+        alibi = os.path.join(self.tmpdir.name, "alibi-both.md")
+        with open(alibi, "w", encoding="utf-8") as handle:
+            handle.write("# Mystery\n\n## Verify the Alibi\n\nThree story words.\n\n## Verify\n\n- Agrees.\n")
+
+        for verify_sel in ["## Verify", "Verify"]:
+            res_v = run_cli("--count", alibi, "--section", verify_sel)
+            self.assertEqual(res_v.returncode, 1)
+            self.assertEqual(res_v.stdout, "")
+            self.assertIn("Verify", res_v.stderr)
+
+        for alibi_sel in ["## Verify the Alibi", "Verify the Alibi"]:
+            res_a = run_cli("--count", alibi, "--section", alibi_sel)
+            self.assertEqual(res_a.returncode, 0, msg=res_a.stderr)
+            self.assertIn("[sections: ## Verify the Alibi]: 3 words, 1 paragraphs", res_a.stdout)
+
+    def test_count_section_nonexistent_heading_exits_nonzero_with_clean_stderr(self):
+        for sel in ["## Nonexistent Heading", "Nonexistent Heading"]:
+            with self.subTest(selector=sel):
+                res = run_cli("--count", self.src, "--section", sel)
+                self.assertEqual(res.returncode, 1)
+                self.assertEqual(res.stdout, "")
+                self.assertIn("matched 0 sections", res.stderr)
+                self.assertIn("no matching story section", res.stderr)
+                self.assertNotIn("Traceback", res.stderr)
+
+    def test_count_present_empty_story_section_succeeds_with_zero_words(self):
+        silent_path = os.path.join(self.tmpdir.name, "silent-scene.md")
+        with open(silent_path, "w", encoding="utf-8") as handle:
+            handle.write(
+                "# Quiet Draft\n\n"
+                "## 1. Silent Scene\n\n"
+                "---\n\n"
+                "*Scene placeholder note. [from: 06]*\n\n"
+                "## 2. Active Scene\n\n"
+                "Four active story words.\n\n"
+                "## Verify\n\n"
+                "- Checked.\n"
+            )
+        for sel in ["## 1. Silent Scene", "1. Silent Scene"]:
+            res_ok = run_cli("--count", silent_path, "--section", sel)
+            self.assertEqual(res_ok.returncode, 0, msg=res_ok.stderr)
+            self.assertIn("[sections: ## 1. Silent Scene]: 0 words, 0 paragraphs", res_ok.stdout)
+
+        res_verify = run_cli("--count", silent_path, "--section", "## Verify")
+        self.assertEqual(res_verify.returncode, 1)
+        self.assertEqual(res_verify.stdout, "")
+
+        res_missing = run_cli("--count", silent_path, "--section", "## 3. Missing")
+        self.assertEqual(res_missing.returncode, 1)
+        self.assertEqual(res_missing.stdout, "")
+
+    def test_positional_edit_order_and_cross_mode_flag_guards(self):
+        tgt = os.path.join(self.tmpdir.name, "positional-v2.md")
+        order_path = self.write_order(
+            {
+                "source": self.src,
+                "target": tgt,
+                "edits": [{"id": "F1", "find": "the yard", "replace": "the courtyard"}],
+            }
+        )
+        res_pos = run_cli(order_path)
+        self.assertEqual(res_pos.returncode, 0, msg=res_pos.stderr + res_pos.stdout)
+        self.assertTrue(os.path.exists(tgt))
+        self.assertIn("STATUS: WRITTEN", res_pos.stdout)
+
+        for bad_args in [
+            ("--edits", order_path, "--section", "## 1. Opening"),
+            ("--count", self.src, "--dry-run"),
+            ("--count", self.src, "--no-diff"),
+            ("--count", self.src, "--long-para", "0"),
+            ("--edits", order_path, order_path),
+            (order_path, "--count", self.src),
+        ]:
+            with self.subTest(args=bad_args):
+                res_bad = run_cli(*bad_args)
+                self.assertNotEqual(res_bad.returncode, 0)
+                self.assertNotIn("Traceback", res_bad.stderr)
+
+    def test_count_missing_file_and_directory_path_fail_cleanly(self):
+        missing = os.path.join(self.tmpdir.name, "does-not-exist.md")
+        for bad_args in [
+            ("--count", missing),
+            ("--count", self.src, missing),
+            ("--count", self.tmpdir.name),
+        ]:
+            with self.subTest(args=bad_args):
+                res = run_cli(*bad_args)
+                self.assertEqual(res.returncode, 1)
+                self.assertEqual(res.stdout, "")
+                self.assertIn("ERROR:", res.stderr)
+                self.assertNotIn("Traceback", res.stderr)
+
+    def test_additional_malformed_json_order_fields_rejected_cleanly(self):
+        tgt = os.path.join(self.tmpdir.name, "malformed-v2.md")
+        malformed_orders = [
+            {"source": "   ", "target": tgt, "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}]},
+            {"source": self.src, "target": "   ", "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}]},
+            {"source": self.tmpdir.name, "target": tgt, "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}]},
+            {
+                "source": self.src,
+                "target": tgt,
+                "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}],
+                "checks": {"untouched_section": ["## 1. Opening"]},
+            },
+            {
+                "source": self.src,
+                "target": tgt,
+                "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}],
+                "checks": {"forbidden_patterns": [{"pattern": "yard", "regex": "false"}]},
+            },
+            {
+                "source": self.src,
+                "target": tgt,
+                "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}],
+                "checks": {"sacred_lines": ["   "]},
+            },
+            {
+                "source": self.src,
+                "target": tgt,
+                "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}],
+                "checks": {"sacred_lines": [{"text": "   ", "match": "substring"}]},
+            },
+        ]
+        for idx, bad_order in enumerate(malformed_orders):
+            with self.subTest(case=idx):
+                order_path = self.write_order(bad_order)
+                res = run_cli("--edits", order_path)
+                self.assertEqual(res.returncode, 1)
+                self.assertFalse(os.path.exists(tgt))
+                self.assertNotIn("Traceback", res.stderr)
+
+    def test_multispace_h2_selector_normalization_and_multiline_rejection(self):
+        self.assertEqual(apply_exact_edits.normalize_section_selector("##   1. Opening"), "## 1. Opening")
+        self.assertEqual(apply_exact_edits.normalize_section_selector("##\t1. Opening"), "## 1. Opening")
+        for sel in ["##   1. Opening", "##\t1. Opening"]:
+            with self.subTest(selector=sel):
+                res = run_cli("--count", self.src, "--section", sel)
+                self.assertEqual(res.returncode, 0, msg=res.stderr)
+                self.assertIn("[sections: ## 1. Opening]: 15 words, 2 paragraphs", res.stdout)
+
+        tgt = os.path.join(self.tmpdir.name, "multispace-v2.md")
+        order_path = self.write_order(
+            {
+                "source": self.src,
+                "target": tgt,
+                "edits": [{"id": "F1", "find": "The watchman checked the lock.", "replace": "The guard tried the latch."}],
+                "checks": {"untouched_sections": ["##   1. Opening"]},
+            }
+        )
+        res_edit = run_cli("--edits", order_path)
+        self.assertEqual(res_edit.returncode, 0, msg=res_edit.stderr + res_edit.stdout)
+        self.assertTrue(os.path.exists(tgt))
+
+        for multiline_sel in ["## 1. Opening\n## 2. Middle", "1. Opening\n## 2. Middle", "1. Opening\r2. Middle"]:
+            with self.subTest(multiline=multiline_sel):
+                with self.assertRaises(ValueError):
+                    apply_exact_edits.normalize_section_selector(multiline_sel)
+                res_cnt = run_cli("--count", self.src, "--section", multiline_sel)
+                self.assertEqual(res_cnt.returncode, 1)
+                self.assertEqual(res_cnt.stdout, "")
+                self.assertNotIn("Traceback", res_cnt.stderr)
+
+    def test_binary_order_nul_paths_and_file_parent_target_fail_without_traceback(self):
+        # 1. Binary non-UTF-8 order.json
+        bin_order = os.path.join(self.tmpdir.name, "corrupt-order.json")
+        with open(bin_order, "wb") as handle:
+            handle.write(b"\xff\xfe\x00\x81corrupted binary bytes\n")
+        res_bin = run_cli("--edits", bin_order)
+        self.assertEqual(res_bin.returncode, 1)
+        self.assertIn("ERROR:", res_bin.stderr)
+        self.assertNotIn("Traceback", res_bin.stderr)
+
+        # 2. Embedded NUL-byte paths in JSON fields and programmatic CLI args
+        valid_tgt = os.path.join(self.tmpdir.name, "nul-v2.md")
+        nul_orders = [
+            {"source": "draft\x00.md", "target": valid_tgt, "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}]},
+            {"source": self.src, "target": "out\x00.md", "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}]},
+            {
+                "source": self.src,
+                "target": valid_tgt,
+                "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}],
+                "checks": {"sacred_lines": [{"file": "ref\x00.md", "position": "first_story_line"}]},
+            },
+            {
+                "source": self.src,
+                "target": valid_tgt,
+                "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}],
+                "checks": {"untouched_sections": [{"section": "## 1. Opening", "file": "ref\x00.md"}]},
+            },
+        ]
+        for idx, nul_order in enumerate(nul_orders):
+            with self.subTest(nul_case=idx):
+                order_path = self.write_order(nul_order)
+                res_nul = run_cli("--edits", order_path)
+                self.assertEqual(res_nul.returncode, 1)
+                self.assertFalse(os.path.exists(valid_tgt))
+                self.assertNotIn("Traceback", res_nul.stderr)
+
+        # Programmatic main() call with NUL byte in --count and --edits paths
+        import io
+        from contextlib import redirect_stderr
+        for bad_argv in [["--count", "bad\x00.md"], ["--edits", "bad\x00.json"]]:
+            err_buf = io.StringIO()
+            with redirect_stderr(err_buf):
+                rc = apply_exact_edits.main(bad_argv)
+            self.assertEqual(rc, 1)
+            self.assertIn("ERROR:", err_buf.getvalue())
+            self.assertNotIn("Traceback", err_buf.getvalue())
+
+        # 3. Target nested under an existing regular file
+        for bad_tgt in [os.path.join(self.src, "out.md"), os.path.join(self.src, "child", "out.md")]:
+            for extra_flags in [(), ("--dry-run",)]:
+                with self.subTest(target=bad_tgt, flags=extra_flags):
+                    order_path = self.write_order(
+                        {
+                            "source": self.src,
+                            "target": bad_tgt,
+                            "edits": [{"id": "F1", "find": "the yard", "replace": "the lane"}],
+                        }
+                    )
+                    res_parent = run_cli("--edits", order_path, *extra_flags)
+                    self.assertEqual(res_parent.returncode, 1)
+                    self.assertIn("ERROR:", res_parent.stderr)
+                    self.assertNotIn("Traceback", res_parent.stderr)
+        with open(self.src, "r", encoding="utf-8") as handle:
+            self.assertEqual(handle.read(), SAMPLE_DRAFT)
 
 
 if __name__ == "__main__":

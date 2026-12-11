@@ -32,9 +32,8 @@ Exit codes, so a hook or another script can use the result:
      known about copying
 
 Usage: overlap_check.py [--run-length NUMBER] SOURCE.txt FILE_OR_FOLDER [...]
-       overlap_check.py --check-allowed-list REGISTER [ALLOWED_LIST]
-The run length can be changed by hand with --run-length (default 8); the
-commit gate always uses 8, and no setting outside the command changes it.
+       overlap_check.py --check-allowed-list [REGISTER] [ALLOWED_LIST]
+The run length can be changed by hand with --run-length (default 8).
 """
 import os
 import re
@@ -116,16 +115,31 @@ def check_allowed_list(register_path, allowed_list=ALLOWED_LIST):
     return problems
 
 
+SCRIPT_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
+
+
+def should_skip_directory(parent_folder, name):
+    """Skip bytecode folders, sources/raw/, and any hidden dot-directory other than .claude."""
+    if name == "__pycache__":
+        return True
+    if name.startswith(".") and name != ".claude":
+        return True
+    parts = os.path.normpath(os.path.join(parent_folder, name)).replace(os.sep, "/").split("/")
+    return parts[-2:] == ["sources", "raw"]
+
+
 def files_to_check(paths_given):
     """(the files to read, every one with a text ending in TEXT_ENDINGS, and the paths given that do not exist)."""
     file_paths, missing = [], []
     for path in paths_given:
         if os.path.isdir(path):
             for folder, folder_names, file_names in os.walk(path):
-                folder_names[:] = [name for name in folder_names if name != ".git"
-                                   and os.path.join(folder, name).replace(os.sep, "/").split("/")[-2:] != ["sources", "raw"]]
-                file_paths += [os.path.join(folder, file_name) for file_name in file_names
-                               if file_name.lower().endswith(TEXT_ENDINGS)]
+                folder_names[:] = [name for name in folder_names if not should_skip_directory(folder, name)]
+                file_paths += [
+                    os.path.join(folder, file_name)
+                    for file_name in file_names
+                    if not file_name.startswith(".") and file_name.lower().endswith(TEXT_ENDINGS)
+                ]
         elif os.path.exists(path):
             file_paths.append(path)
         else:
@@ -160,7 +174,11 @@ def main():
         RUN_LENGTH = int(sys.argv[2])
         del sys.argv[1:3]
     if sys.argv[1:2] == ["--check-allowed-list"]:
-        problems = check_allowed_list(sys.argv[2], *(sys.argv[3:4]))
+        register = sys.argv[2] if len(sys.argv) > 2 else os.path.join(SCRIPT_REPO_ROOT, "sources", "README.md")
+        if not os.path.exists(register):
+            print(f"NOT RUN: the register {register} is not here.")
+            sys.exit(EXIT_NOT_RUN)
+        problems = check_allowed_list(register, *(sys.argv[3:4]))
         for problem in problems:
             print(problem)
         print(f"TOTAL problems: {len(problems)}")

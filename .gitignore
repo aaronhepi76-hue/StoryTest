@@ -7,5 +7,6 @@ sources/raw/
 .DS_Store
 *.swp
 
-# Python leaves these behind when one script loads another
+# Python bytecode cache
 __pycache__/
+*.pyc

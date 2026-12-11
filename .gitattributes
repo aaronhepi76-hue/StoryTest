@@ -1,11 +1,10 @@
 # Git is told never to change the line endings of the frozen files (the owner's
-# theories and the foundation), so their fingerprints are the same on every
-# machine, Windows included. See .claude/skills/error-correction/frozen-files.txt.
+# narrative theories in sources/), so their SHA-256 fingerprints stay identical
+# on every machine, Windows included. See .claude/skills/error-correction/frozen-files.txt.
 sources/** -text
-foundations/** -text
-# The gate's hooks and the workshop's scripts keep Unix line endings on every
-# machine: a copy that turns them into Windows line endings (Git for Windows
-# can) could not run the hooks, and every commit would stop.
-.githooks/** text eol=lf
+
+# Hook and workflow scripts keep Unix line endings on every machine.
 .claude/hooks/** text eol=lf
 .claude/skills/*/scripts/** text eol=lf
+scripts/** text eol=lf
+stages/**/scripts/** text eol=lf

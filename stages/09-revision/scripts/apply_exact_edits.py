@@ -29,7 +29,7 @@ What it guarantees (by script, without trusting an agent's summary):
    trailing '## Verify' sections), and the line-by-line diff.
 
 Usage:
-  python3 stages/09-revision/scripts/apply_exact_edits.py --edits order.json [--dry-run] [--long-para 60] [--no-diff]
+  python3 stages/09-revision/scripts/apply_exact_edits.py [--edits] order.json [--dry-run] [--long-para 60] [--no-diff]
   python3 stages/09-revision/scripts/apply_exact_edits.py --count file1.md [file2.md ...] [--long-para 60] [--section "## 5."]
 """
 import argparse
@@ -93,16 +93,67 @@ def split_sections_by_h2(text):
     return sections
 
 
+def strip_verify_section(text):
+    """Split markdown text into (story_part, verify_part) at the first '## Verify' heading."""
+    lines = text.splitlines(keepends=True)
+    for idx, line in enumerate(lines):
+        if VERIFY_HEADING.match(line.rstrip("\r\n")):
+            return "".join(lines[:idx]), "".join(lines[idx:])
+    return text, ""
+
+
+def normalize_section_selector(selector):
+    """Validate and normalize a markdown '##' section selector.
+
+    Accepts either '## Title' or bare 'Title' (normalized to '## Title').
+    Raises ValueError on non-strings, empty/whitespace-only strings, multi-line
+    strings, bare '#' heading markers with no title text, or non-H2 ATX heading levels.
+    """
+    if not isinstance(selector, str):
+        raise ValueError("Section selector must be a non-empty heading string.")
+    sel = selector.strip()
+    if not sel:
+        raise ValueError(
+            f"Invalid section selector {selector!r}: selector cannot be empty or whitespace-only."
+        )
+    if "\n" in sel or "\r" in sel:
+        raise ValueError(
+            f"Invalid section selector {selector!r}: selector must be a single-line heading."
+        )
+    if re.fullmatch(r"#+", sel):
+        raise ValueError(
+            f"Invalid section selector {selector!r}: heading selector must include non-empty title text."
+        )
+    atx_match = re.match(r"^(#+)\s+(.*)$", sel)
+    if atx_match:
+        hashes, title = atx_match.group(1), atx_match.group(2).strip()
+        if not title:
+            raise ValueError(
+                f"Invalid section selector {selector!r}: heading selector must include non-empty title text."
+            )
+        if hashes != "##":
+            raise ValueError(
+                f"Invalid section selector {selector!r}: only '##' (level-2) section headings are supported, got {hashes!r}."
+            )
+        return f"## {title}"
+    if sel.startswith("#"):
+        raise ValueError(
+            f"Invalid section selector {selector!r}: heading selector starting with '#' must be a valid '## <title>' heading."
+        )
+    return f"## {sel}"
+
+
 def heading_matches_selector(heading, selector):
     """Return 'exact', 'prefix', or None for a markdown '##' heading against a selector."""
-    sel = selector.strip()
-    if heading == sel:
+    sel = normalize_section_selector(selector)
+    norm_heading = re.sub(r"^##\s+", "## ", heading.strip())
+    if norm_heading == sel:
         return "exact"
-    if not heading.startswith(sel):
+    if not norm_heading.startswith(sel):
         return None
-    if len(heading) == len(sel):
+    if len(norm_heading) == len(sel):
         return "exact"
-    next_char = heading[len(sel)]
+    next_char = norm_heading[len(sel)]
     # Boundary-aware prefix: avoid '## Chapter 1' matching '## Chapter 10' or '## Act I' matching '## Act II'.
     if sel[-1].isalnum() and next_char.isalnum():
         return None
@@ -115,12 +166,13 @@ def match_h2_sections(sections, selector):
     Exact heading matches take precedence over boundary-aware prefix matches,
     and duplicate headings are all preserved so ambiguity is caught.
     """
+    sel = normalize_section_selector(selector)
     exact = []
     prefix = []
     for heading, body in sections:
         if heading is None:
             continue
-        kind = heading_matches_selector(heading, selector)
+        kind = heading_matches_selector(heading, sel)
         if kind == "exact":
             exact.append((heading, body))
         elif kind == "prefix":
@@ -150,23 +202,26 @@ def extract_story_paragraphs(text, section_prefixes=None):
     where start_line is 1-indexed and cleaned_lines holds each non-empty line in
     that paragraph with inline [from: ...] markers stripped.
     """
-    lines = text.splitlines()
-    # Drop trailing ## Verify section if present.
-    story_end = len(lines)
-    for idx, line in enumerate(lines):
-        if VERIFY_HEADING.match(line):
-            story_end = idx
-            break
-    lines = lines[:story_end]
+    story_text, _ = strip_verify_section(text)
+    lines = story_text.splitlines()
 
     # When section filtering is requested, decide which headings match using exact-first rules.
     allowed_headings = None
     matched_headings = []
     if section_prefixes is not None:
+        normalized_prefixes = []
+        for sel in section_prefixes:
+            norm_sel = normalize_section_selector(sel)
+            if VERIFY_HEADING.match(norm_sel):
+                raise ValueError(
+                    f"Section selector {sel!r} targets the non-story '## Verify' verification section, "
+                    "which is excluded from story word counts."
+                )
+            normalized_prefixes.append(norm_sel)
         sections = split_sections_by_h2("\n".join(lines))
         allowed_headings = set()
-        for sel in section_prefixes:
-            for heading, _ in match_h2_sections(sections, sel):
+        for norm_sel in normalized_prefixes:
+            for heading, _ in match_h2_sections(sections, norm_sel):
                 allowed_headings.add(heading)
                 if heading not in matched_headings:
                     matched_headings.append(heading)
@@ -414,6 +469,11 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
     if not isinstance(checks, dict):
         return passed_notes, ["'checks' must be a JSON object."]
 
+    allowed_check_keys = {"forbidden_patterns", "sacred_lines", "untouched_sections"}
+    unknown_keys = sorted(set(checks.keys()) - allowed_check_keys)
+    if unknown_keys:
+        errors.append(f"Unknown check key(s) in 'checks': {', '.join(unknown_keys)}.")
+
     story_paras, _ = extract_story_paragraphs(target_text)
 
     # 1. Forbidden patterns
@@ -428,8 +488,11 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
             scope = "story"
             label = rule
         elif isinstance(rule, dict):
+            if "regex" in rule and not isinstance(rule["regex"], bool):
+                errors.append(f"forbidden_patterns[{idx}]: 'regex' must be a boolean.")
+                continue
             pattern = rule.get("pattern", "")
-            use_regex = bool(rule.get("regex", False))
+            use_regex = rule.get("regex", False)
             scope = rule.get("scope", "story")
             label = rule.get("label", pattern)
         else:
@@ -483,6 +546,9 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
 
     for idx, item in enumerate(sacred_list, start=1):
         if isinstance(item, str):
+            if not item.strip():
+                errors.append(f"Sacred line #{idx}: must be a non-empty string.")
+                continue
             if item.strip() in story_exact_entries:
                 passed_notes.append(f"sacred line #{idx} (story exact): present verbatim")
             else:
@@ -492,7 +558,7 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
         elif isinstance(item, dict) and "text" in item:
             text_val = item.get("text")
             match_kind = item.get("match", "exact")
-            if not isinstance(text_val, str) or not text_val:
+            if not isinstance(text_val, str) or not text_val.strip():
                 errors.append(f"Sacred line #{idx}: 'text' must be a non-empty string.")
                 continue
             if match_kind == "exact":
@@ -509,14 +575,19 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
         elif isinstance(item, dict) and "file" in item:
             file_val = item.get("file")
             position = item.get("position")
-            if not isinstance(file_val, str) or not file_val:
-                errors.append(f"Sacred line #{idx}: 'file' must be a non-empty string.")
+            if not isinstance(file_val, str) or not file_val.strip() or "\x00" in file_val:
+                errors.append(f"Sacred line #{idx}: 'file' must be a valid non-empty path string.")
                 continue
-            ref_path, _ = resolve_input_path(file_val, base_dir)
-            if not os.path.exists(ref_path):
-                errors.append(f"Sacred line #{idx}: reference file not found: {ref_path}")
+            try:
+                ref_path, _ = resolve_input_path(file_val, base_dir)
+                if not os.path.exists(ref_path) or not os.path.isfile(ref_path):
+                    errors.append(f"Sacred line #{idx}: reference file not found: {ref_path}")
+                    continue
+                ref_text = read_text(ref_path)
+            except (OSError, UnicodeDecodeError, ValueError) as exc:
+                errors.append(f"Sacred line #{idx}: could not read reference file {file_val!r}: {exc}")
                 continue
-            ref_paras, _ = extract_story_paragraphs(read_text(ref_path))
+            ref_paras, _ = extract_story_paragraphs(ref_text)
             if not ref_paras or not story_paras:
                 errors.append(f"Sacred line #{idx}: no story paragraphs found to compare.")
                 continue
@@ -551,39 +622,57 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
     source_sections = split_sections_by_h2(source_text)
     target_sections = split_sections_by_h2(target_text)
     for idx, item in enumerate(untouched_list, start=1):
+        ref_file_val = None
         if isinstance(item, str):
-            heading_selector = item
-            ref_sections = source_sections
-            ref_label = "source"
-        elif isinstance(item, dict) and isinstance(item.get("section"), str) and item["section"]:
-            heading_selector = item["section"]
+            raw_selector = item
+        elif isinstance(item, dict):
+            if "section" not in item or not isinstance(item.get("section"), str):
+                errors.append(
+                    f"Untouched section #{idx}: must be a non-empty heading string or {{\"section\": \"<heading>\"}}."
+                )
+                continue
+            raw_selector = item["section"]
             if "file" in item:
-                if not isinstance(item["file"], str) or not item["file"]:
-                    errors.append(f"Untouched section #{idx}: 'file' must be a non-empty string.")
-                    continue
-                ref_path, _ = resolve_input_path(item["file"], base_dir)
-                if not os.path.exists(ref_path):
-                    errors.append(f"Untouched section '{heading_selector}': file not found: {ref_path}")
-                    continue
-                ref_sections = split_sections_by_h2(read_text(ref_path))
-                ref_label = os.path.basename(ref_path)
-            else:
-                ref_sections = source_sections
-                ref_label = "source"
+                ref_file_val = item["file"]
         else:
             errors.append(f"Untouched section #{idx}: must be a heading string or {{\"section\": ...}}.")
             continue
+
+        try:
+            heading_selector = normalize_section_selector(raw_selector)
+        except ValueError as exc:
+            errors.append(f"Untouched section #{idx}: {exc}")
+            continue
+
+        if ref_file_val is not None:
+            if not isinstance(ref_file_val, str) or not ref_file_val.strip() or "\x00" in ref_file_val:
+                errors.append(f"Untouched section #{idx}: 'file' must be a valid non-empty path string.")
+                continue
+            try:
+                ref_path, _ = resolve_input_path(ref_file_val, base_dir)
+                if not os.path.exists(ref_path) or not os.path.isfile(ref_path):
+                    errors.append(f"Untouched section '{heading_selector}': file not found: {ref_path}")
+                    continue
+                ref_text = read_text(ref_path)
+            except (OSError, UnicodeDecodeError, ValueError) as exc:
+                errors.append(f"Untouched section '{heading_selector}': could not read {ref_file_val!r}: {exc}")
+                continue
+            ref_sections = split_sections_by_h2(ref_text)
+            ref_label = os.path.basename(ref_path)
+        else:
+            ref_sections = source_sections
+            ref_label = "source"
 
         ref_matches = match_h2_sections(ref_sections, heading_selector)
         tgt_matches = match_h2_sections(target_sections, heading_selector)
         if len(ref_matches) != 1:
             errors.append(
-                f"Untouched section '{heading_selector}': matched {len(ref_matches)} section(s) in {ref_label}."
+                f"Untouched section '{raw_selector}': matched {len(ref_matches)} section(s) in {ref_label}."
             )
             continue
         if len(tgt_matches) != 1:
             errors.append(
-                f"Untouched section '{heading_selector}': matched {len(tgt_matches)} section(s) in target."
+                f"Untouched section '{raw_selector}': matched {len(tgt_matches)} section(s) in target."
             )
             continue
         if ref_matches[0][1] == tgt_matches[0][1]:
@@ -597,13 +686,13 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
 
 
 def run_edits_command(args):
-    order_path = os.path.abspath(args.edits)
-    base_dir = os.path.dirname(order_path)
     try:
+        order_path = os.path.abspath(args.edits)
+        base_dir = os.path.dirname(order_path)
         with open(order_path, "r", encoding="utf-8") as handle:
             order = json.load(handle)
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"ERROR: could not read edit order {order_path}: {exc}", file=sys.stderr)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        print(f"ERROR: could not read edit order {args.edits!r}: {exc}", file=sys.stderr)
         return 1
 
     if not isinstance(order, dict):
@@ -614,37 +703,66 @@ def run_edits_command(args):
         if required not in order:
             print(f"ERROR: edit order missing required field '{required}'.", file=sys.stderr)
             return 1
-    if not isinstance(order["source"], str) or not order["source"]:
+    if not isinstance(order["source"], str) or not order["source"].strip():
         print("ERROR: 'source' must be a non-empty path string.", file=sys.stderr)
         return 1
-    if not isinstance(order["target"], str) or not order["target"]:
+    if not isinstance(order["target"], str) or not order["target"].strip():
         print("ERROR: 'target' must be a non-empty path string.", file=sys.stderr)
         return 1
 
     source_raw = order["source"]
     target_raw = order["target"]
-    source_path, resolved_via_base = resolve_input_path(source_raw, base_dir, prefer_base_dir=True)
-    if os.path.isabs(target_raw):
-        target_path = target_raw
-    elif os.path.isabs(source_raw) or resolved_via_base:
-        target_path = os.path.abspath(os.path.join(base_dir, target_raw))
-    else:
-        target_path = os.path.abspath(target_raw)
-
-    if not os.path.exists(source_path):
-        print(f"ERROR: source file does not exist: {source_path}", file=sys.stderr)
+    if "\x00" in source_raw:
+        print("ERROR: 'source' path cannot contain NUL bytes.", file=sys.stderr)
         return 1
-    if os.path.realpath(source_path) == os.path.realpath(target_path):
-        print("ERROR: target path must differ from source path (never overwrite).", file=sys.stderr)
-        return 1
-    if os.path.lexists(target_path):
-        print(
-            f"ERROR: target path already exists (never overwrite earlier versions or symlinks): {target_path}",
-            file=sys.stderr,
-        )
+    if "\x00" in target_raw:
+        print("ERROR: 'target' path cannot contain NUL bytes.", file=sys.stderr)
         return 1
 
-    source_text = read_text(source_path)
+    try:
+        source_path, resolved_via_base = resolve_input_path(source_raw, base_dir, prefer_base_dir=True)
+        if os.path.isabs(target_raw):
+            target_path = target_raw
+        elif os.path.isabs(source_raw) or resolved_via_base:
+            target_path = os.path.abspath(os.path.join(base_dir, target_raw))
+        else:
+            target_path = os.path.abspath(target_raw)
+
+        if not os.path.exists(source_path) or not os.path.isfile(source_path):
+            print(f"ERROR: source file does not exist: {source_path}", file=sys.stderr)
+            return 1
+        if os.path.realpath(source_path) == os.path.realpath(target_path):
+            print("ERROR: target path must differ from source path (never overwrite).", file=sys.stderr)
+            return 1
+        if os.path.lexists(target_path):
+            print(
+                f"ERROR: target path already exists (never overwrite earlier versions or symlinks): {target_path}",
+                file=sys.stderr,
+            )
+            return 1
+        ancestor = os.path.dirname(target_path)
+        while ancestor:
+            if os.path.lexists(ancestor):
+                if not os.path.isdir(ancestor):
+                    print(
+                        f"ERROR: cannot write target {target_path}: parent path {ancestor} is not a directory.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                break
+            next_ancestor = os.path.dirname(ancestor)
+            if next_ancestor == ancestor:
+                break
+            ancestor = next_ancestor
+    except (OSError, ValueError) as exc:
+        print(f"ERROR: invalid source or target path: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        source_text = read_text(source_path)
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        print(f"ERROR: could not read source file {source_path}: {exc}", file=sys.stderr)
+        return 1
     target_text, applied_records, edit_errors = apply_edits_in_memory(source_text, order["edits"])
     if edit_errors:
         print("STOPPED: edit application failed; target file was NOT written.", file=sys.stderr)
@@ -662,11 +780,15 @@ def run_edits_command(args):
         return 1
 
     if not args.dry_run:
-        parent = os.path.dirname(target_path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(target_path, "w", encoding="utf-8", newline="") as handle:
-            handle.write(target_text)
+        try:
+            parent = os.path.dirname(target_path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            with open(target_path, "w", encoding="utf-8", newline="") as handle:
+                handle.write(target_text)
+        except (OSError, ValueError) as exc:
+            print(f"ERROR: could not write target file {target_path}: {exc}", file=sys.stderr)
+            return 1
 
     src_counts = count_story_text(source_text, long_para=args.long_para)
     tgt_counts = count_story_text(target_text, long_para=args.long_para)
@@ -730,24 +852,64 @@ def run_edits_command(args):
 
 def run_count_command(args):
     section_prefixes = args.section if args.section else None
+    normalized_selectors = []
+    if section_prefixes is not None:
+        for sel in section_prefixes:
+            try:
+                norm_sel = normalize_section_selector(sel)
+            except ValueError as exc:
+                print(f"ERROR: invalid --section {sel!r}: {exc}", file=sys.stderr)
+                return 1
+            if VERIFY_HEADING.match(norm_sel):
+                print(
+                    f"ERROR: --section {sel!r} targets the non-story '## Verify' verification section, "
+                    "which is excluded from story word counts.",
+                    file=sys.stderr,
+                )
+                return 1
+            normalized_selectors.append((sel, norm_sel))
+
     total_words = 0
     total_paras = 0
     total_long = 0
     total_quotes = 0
     total_italics = 0
-    seen_per_selector = {sel: 0 for sel in (section_prefixes or [])}
+    seen_story_per_selector = {sel: 0 for sel, _ in normalized_selectors}
+    seen_verify_only_per_selector = {sel: 0 for sel, _ in normalized_selectors}
+    output_lines = []
 
     for path in args.count:
-        if not os.path.exists(path):
-            print(f"ERROR: file not found: {path}", file=sys.stderr)
+        if not isinstance(path, str) or "\x00" in path:
+            print(f"ERROR: invalid file path: {path!r}", file=sys.stderr)
             return 1
-        text = read_text(path)
-        if section_prefixes:
-            file_sections = split_sections_by_h2(text)
-            for sel in section_prefixes:
-                seen_per_selector[sel] += len(match_h2_sections(file_sections, sel))
+        try:
+            if not os.path.exists(path):
+                print(f"ERROR: file not found: {path}", file=sys.stderr)
+                return 1
+            if not os.path.isfile(path):
+                print(f"ERROR: not a regular file: {path}", file=sys.stderr)
+                return 1
+            text = read_text(path)
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            print(f"ERROR: could not read {path}: {exc}", file=sys.stderr)
+            return 1
+
+        if section_prefixes is not None:
+            story_part, verify_part = strip_verify_section(text)
+            story_sections = split_sections_by_h2(story_part)
+            verify_sections = split_sections_by_h2(verify_part) if verify_part else []
+            for raw_sel, norm_sel in normalized_selectors:
+                story_hits = match_h2_sections(story_sections, norm_sel)
+                seen_story_per_selector[raw_sel] += len(story_hits)
+                if not story_hits and verify_sections:
+                    seen_verify_only_per_selector[raw_sel] += len(
+                        match_h2_sections(verify_sections, norm_sel)
+                    )
+
         counts = count_story_text(
-            text, long_para=args.long_para, section_prefixes=section_prefixes
+            text,
+            long_para=args.long_para,
+            section_prefixes=[norm for _, norm in normalized_selectors] if section_prefixes is not None else None,
         )
         total_words += counts["words"]
         total_paras += counts["paragraphs"]
@@ -758,19 +920,33 @@ def run_count_command(args):
         if section_prefixes is not None:
             matched_str = ", ".join(counts["matched_headings"]) if counts["matched_headings"] else "none"
             sec_note = f" [sections: {matched_str}]"
-        print(
+        output_lines.append(
             f"{path}{sec_note}: {counts['words']} words, {counts['paragraphs']} paragraphs, "
             f"mean {counts['mean_words_per_paragraph']}, >={args.long_para}w: {counts['long_paragraphs']}, "
             f"straight quotes: {counts['straight_double_quotes']}, italic runs: {counts['asterisk_italic_runs']}"
         )
 
-    if section_prefixes:
-        unmatched = [sel for sel, count in seen_per_selector.items() if count == 0]
+    if section_prefixes is not None:
+        unmatched = [sel for sel, _ in normalized_selectors if seen_story_per_selector[sel] == 0]
         if unmatched:
+            target_desc = args.count[0] if len(args.count) == 1 else "input files"
             for sel in unmatched:
-                print(f"ERROR: --section {sel!r} matched 0 sections across input files.", file=sys.stderr)
+                if seen_verify_only_per_selector[sel] > 0:
+                    print(
+                        f"ERROR: --section {sel!r} matched 0 sections in story text in {target_desc} "
+                        "(matched only the excluded non-story '## Verify' verification section).",
+                        file=sys.stderr,
+                    )
+                else:
+                    print(
+                        f"ERROR: --section {sel!r} matched 0 sections in story text in {target_desc} "
+                        f"(no matching story section found in {target_desc}).",
+                        file=sys.stderr,
+                    )
             return 1
 
+    for line in output_lines:
+        print(line)
     if len(args.count) > 1:
         mean_all = round(total_words / total_paras, 1) if total_paras else 0.0
         print(
@@ -786,7 +962,12 @@ def main(argv=None):
         epilog=HELP_EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    group = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument(
+        "order_file",
+        nargs="?",
+        help="Optional positional path to a JSON edit-order file (equivalent to --edits).",
+    )
+    group = parser.add_mutually_exclusive_group(required=False)
     group.add_argument("--edits", help="Path to a JSON edit-order file.")
     group.add_argument("--count", nargs="+", help="Count prose story text only in one or more markdown files.")
     parser.add_argument("--dry-run", action="store_true", help="Check edits and print diff without writing target.")
@@ -798,8 +979,32 @@ def main(argv=None):
         help="With --count, limit counts to '##' sections matching this heading or prefix (repeatable; errors if 0 match).",
     )
     args = parser.parse_args(argv)
+
+    if args.long_para < 1:
+        print("ERROR: --long-para must be a positive integer.", file=sys.stderr)
+        return 1
+
+    if args.order_file is not None:
+        if args.edits is not None:
+            print("ERROR: specify either positional <edit_order.json> or --edits, not both.", file=sys.stderr)
+            return 1
+        if args.count is not None:
+            print("ERROR: positional <edit_order.json> cannot be combined with --count.", file=sys.stderr)
+            return 1
+        args.edits = args.order_file
+
+    if not args.edits and not args.count:
+        parser.error("one of the arguments <edit_order.json>/--edits or --count is required")
+
     if args.edits:
+        if args.section:
+            print("ERROR: --section can only be used with --count.", file=sys.stderr)
+            return 1
         return run_edits_command(args)
+
+    if args.dry_run or args.no_diff:
+        print("ERROR: --dry-run and --no-diff can only be used with edit orders, not --count.", file=sys.stderr)
+        return 1
     return run_count_command(args)
 
 

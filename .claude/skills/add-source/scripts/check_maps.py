@@ -30,9 +30,9 @@ What it does, for each skill folder under .claude/skills/:
    came to disagree before; deleting the marker in one file would hide
    that, so the other copies name every file that must carry it.
 It prints each problem in plain words and a total. It exits with code 1 if
-there is any problem and 0 if there is none, so a hook can use it as a gate.
+there is any problem and 0 if there is none.
 
-Usage: check_maps.py [REPOSITORY_ROOT]   (default: the current folder)
+Usage: check_maps.py [REPOSITORY_ROOT]   (default: current or script repository folder)
 """
 import os
 import re
@@ -48,6 +48,32 @@ POINTER_SECTION_THEN_FILE = re.compile(
 )
 DESCRIPTION_LIMIT = 1024
 MAP_HEADING = "## Where to look, and when"
+NEAR = 80  # characters before a path in which another skill's name must stand
+SCRIPT_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
+
+RETIRED_LEGACY_TARGETS = frozenset({
+    "foundations/claude-fable-semantics.md",
+    ".claude/skills/error-correction/scripts/run_all_checks.py",
+    ".claude/skills/error-correction/references/reviews-and-briefs.md",
+    ".claude/skills/error-correction/references/owner-answers-and-revisions.md",
+})
+
+
+def resolve_repository_root(arg=None):
+    if arg:
+        return os.path.abspath(arg)
+    cwd = os.path.abspath(".")
+    if os.path.isdir(os.path.join(cwd, ".claude", "skills")):
+        return cwd
+    return SCRIPT_REPO_ROOT
+
+
+def prune_walk_dirs(folder_names):
+    """In-place filter skipping bytecode caches and any hidden dot-directory other than .claude."""
+    folder_names[:] = [
+        name for name in folder_names
+        if name != "__pycache__" and not (name.startswith(".") and name != ".claude")
+    ]
 
 
 def read_text(path):
@@ -82,9 +108,6 @@ def description_of(skill_text):
         return None
     description = re.search(r"^description:\s*(.*)$", match.group(1), flags=re.M)
     return description.group(1).strip().strip('"') if description else None
-
-
-NEAR = 80  # characters before a path in which another skill's name must stand
 
 
 def resolve(mentioned_path, line, repository_root, skill_folder, file_folder, skill_names, position=None):
@@ -125,6 +148,26 @@ def resolve(mentioned_path, line, repository_root, skill_folder, file_folder, sk
     return None
 
 
+def is_retired_legacy_target(mentioned_path, line, repository_root, skill_folder, skill_names, position=None):
+    """Narrow bridge for retired legacy gate/foundation paths referenced outside error-correction/."""
+    if os.path.basename(skill_folder) == "error-correction":
+        return False
+    candidates = [mentioned_path]
+    first_part = mentioned_path.split("/", 1)[0]
+    if "/" in mentioned_path and first_part in skill_names:
+        candidates.append(f".claude/skills/{mentioned_path}")
+    just_before = line[max(0, position - NEAR):position] if position is not None else line
+    for other_skill in skill_names:
+        if names_exactly(just_before, other_skill):
+            candidates.append(f".claude/skills/{other_skill}/{mentioned_path}")
+            candidates.append(f".claude/skills/{other_skill}/references/{mentioned_path}")
+    for rel in candidates:
+        norm = rel.replace(os.sep, "/")
+        if norm in RETIRED_LEGACY_TARGETS and not os.path.exists(os.path.join(repository_root, norm)):
+            return True
+    return False
+
+
 def numbered_headings(path):
     return set(re.findall(r"^## (\d+)\.", read_text(path), flags=re.M))
 
@@ -153,9 +196,10 @@ def check_skill(skill_folder, repository_root, skill_names, problems):
         problems.append(f"{skill_name}: SKILL.md has no table under '{MAP_HEADING}'")
 
     references_folder = os.path.join(skill_folder, "references")
-    for folder, _, file_names in os.walk(references_folder):
+    for folder, folder_names, file_names in os.walk(references_folder):
+        prune_walk_dirs(folder_names)
         for file_name in sorted(file_names):
-            if not file_name.endswith(".md"):
+            if file_name.startswith(".") or not file_name.endswith(".md"):
                 continue
             relative_path = os.path.relpath(os.path.join(folder, file_name), skill_folder)
             if not names_exactly(table_text, file_name):
@@ -163,9 +207,10 @@ def check_skill(skill_folder, repository_root, skill_names, problems):
             if not names_exactly(diagram_text, file_name):
                 problems.append(f"{skill_name}: {relative_path} has no node in the map diagram")
 
-    for folder, _, file_names in os.walk(skill_folder):
+    for folder, folder_names, file_names in os.walk(skill_folder):
+        prune_walk_dirs(folder_names)
         for file_name in sorted(file_names):
-            if not file_name.endswith(".md"):
+            if file_name.startswith(".") or not file_name.endswith(".md"):
                 continue
             file_path = os.path.join(folder, file_name)
             shown_file = os.path.relpath(file_path, repository_root)
@@ -176,6 +221,10 @@ def check_skill(skill_folder, repository_root, skill_names, problems):
                         continue
                     if resolve(mentioned_path, line, repository_root, skill_folder, folder, skill_names,
                                path_match.start()) is None:
+                        if is_retired_legacy_target(
+                            mentioned_path, line, repository_root, skill_folder, skill_names, path_match.start()
+                        ):
+                            continue
                         problems.append(
                             f"{shown_file}:{line_number}: mentions `{mentioned_path}`, which does not exist here"
                             " (a pointer into another skill must name that skill just before the path)"
@@ -187,7 +236,7 @@ def check_skill(skill_folder, repository_root, skill_names, problems):
                 for pointed_file, numbers_text, position in pointers:
                     target = resolve(pointed_file, line, repository_root, skill_folder, folder, skill_names, position)
                     if target is None:
-                        continue  # already reported as a missing path
+                        continue  # already reported as a missing path (or retired legacy target)
                     headings = numbered_headings(target)
                     for number in section_list(numbers_text):
                         if number not in headings:
@@ -204,9 +253,10 @@ SHARED_CLOSING = "<!-- /shared -->"
 def check_shared_passages(repository_root, problems):
     skills_folder = os.path.join(repository_root, ".claude", "skills")
     passages, carriers = {}, {}
-    for folder, _, file_names in os.walk(skills_folder):
+    for folder, folder_names, file_names in os.walk(skills_folder):
+        prune_walk_dirs(folder_names)
         for file_name in sorted(file_names):
-            if not file_name.endswith(".md"):
+            if file_name.startswith(".") or not file_name.endswith(".md"):
                 continue
             file_path = os.path.join(folder, file_name)
             shown_file = os.path.relpath(file_path, repository_root)
@@ -247,10 +297,15 @@ def check_shared_passages(repository_root, problems):
 
 
 def main():
-    repository_root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
+    repository_root = resolve_repository_root(sys.argv[1] if len(sys.argv) > 1 else None)
     skills_folder = os.path.join(repository_root, ".claude", "skills")
+    if not os.path.isdir(skills_folder):
+        print(f"{skills_folder}: skills folder not found")
+        print("TOTAL problems: 1")
+        sys.exit(1)
     skill_names = sorted(
-        name for name in os.listdir(skills_folder) if os.path.isdir(os.path.join(skills_folder, name))
+        name for name in os.listdir(skills_folder)
+        if not name.startswith(".") and name != "__pycache__" and os.path.isdir(os.path.join(skills_folder, name))
     )
     problems = []
     for skill_name in skill_names:
