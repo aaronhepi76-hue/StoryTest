@@ -34,7 +34,7 @@ That is why an explanation always comes with a **change list**, said or unsaid: 
 
 **Check 4 - The answer is not hidden among the starting points.**
 *Case.* "Opium makes you sleepy because it has a sleep-making power." The thing to be explained has been put in at the start under a new name. Moving it into a box marked "law" or "nature" does not help.
-*Point.* There must be some change on the list that removes or replaces a working part, leaves the rest alone, and changes the answer. If nothing you could change would change the answer, the parts are not producing it.
+*Point.* There must be some change on the list that removes or replaces a working part—or a **group of working parts together**, when parts back each other up or only produce the result jointly—leaves the rest alone, and changes the answer. Do not assume dependence rests on a single part acting solo; check groups as well as single parts. If no change to any part or group of working parts could ever alter the answer, the parts are not producing it.
 
 **Check 5 - The change list is not empty, and says what it leaves out.**
 *Case.* "Our method always works - on the cases where it applies." Which cases those are is decided after each failure.
@@ -104,7 +104,7 @@ The same goes for telling a cause from something that merely goes along with it.
 *Point.* "Why can't it happen?" is answered by finding something that no allowed step changes. Such answers are very hard to vary: the only way round is to change what steps are allowed (cut a coin), and that is a different question. It does not knock down the first answer. One caution: two things matching on that unchanging quantity does *not* show you can get from one to the other.
 
 **Absences. Case.** "Why does this medicine have no effect on the heart?" A good answer shows that the route by which it could act on the heart is not there, and that if you added the route, there would be an effect.
-*Point.* An explanation of why something is absent is tested by putting the missing piece in. If adding it changes the answer in the explanation as it would in the world, and leaving it out changes nothing in either, the explanation holds. This is the least settled part of the source theory, so treat such cases with extra care.
+*Point.* An explanation of why something is absent is tested by putting the missing piece in. If adding it changes the answer in the explanation as it would in the world, and leaving it out changes nothing in either, the explanation holds. This is one of the trickiest kinds of claim to test cleanly, so treat such cases with extra care.
 
 ---
 
@@ -117,13 +117,13 @@ The same goes for telling a cause from something that merely goes along with it.
 
 **Point.** Every part, and every match-up, got there in one of three ways.
 
-- **Fitted.** Tuned by trial and survival on past cases, from a pool of versions the tuning could have produced. Its past holds it in place where it was tested. At a change it never met, it is open wherever another version from the same pool would have survived the same past and says something different there. Where the pool holds no such version, or a law or a stated limit settles the answer, it is fixed there though never tested; then the pool or the limit is doing the holding, and should be named. "It has always worked" tells you about the cases it met and nothing about the ones it did not.
-- **Built.** Worked out with the thing itself in view, put up as a guess, and criticised. It commits to what happens under changes nobody has tried yet, so it can be caught out there. That exposure is what makes it hard to vary.
-- **Asserted.** Someone wrote it down. It holds nothing until it is tested.
+- **Drawn from past cases (tuned by trial).** Shaped by trial and survival on earlier cases, out of a pool of versions that tuning could have produced. Its track record only covers the kinds of change it has already met. On a new kind of change, it stays open wherever another version from the same pool would have matched the same past and predicted differently here; if something else fixes it there (a stated limit or outside constraint), name that constraint. "It has always worked" tells you about past cases, not unmet ones.
+- **Worked out from how the thing works.** Reasoned out with the real thing in view, put forward as a clear guess, and exposed to criticism. It makes definite commitments about changes nobody has tried yet, so tests *can* catch it out.
+- **Stated without backing.** Someone simply wrote it down. It holds nothing until tested.
 
-The three are told apart by their history, not by their results. Two explanations can give the same outputs today and differ completely in what holds them.
+**Keep origin separate from tested tightness.** Where a part came from never earns it a pass. Working a part out carefully from cause and effect gives it testable commitments, which lets you test it—it does **not** by itself make the part hard to vary. A thoughtfully reasoned guess can still turn out loose or idle once you run Remove, Swap, Flip, and Poke; conversely, a rule first noticed in past cases may turn out tightly held once tested on fresh changes. Record where a part came from beside the test result, never instead of it.
 
-Being caught out by a change you were never tuned on is *surprise*. There are two replies to it. Re-tune (learn). Or build a new part (create). If every re-tuning still fails, the fault is in the parts you have, not in their settings.
+Being caught out by a change you were never prepared for is *surprise*. There are two deliberate replies: adjust the settings of the parts you already have, or redesign the underlying parts. If no adjustment of the settings fixes the failure, the fault lies in the structure of the parts themselves.
 
 ---
 
@@ -145,7 +145,7 @@ Moving the goalposts is not the act of changing the question. It is changing it 
 
 Three more rules of fair play:
 
-- A sign that something is wrong is not yet a criticism. It becomes one when someone lays out *how* it bears on the explanation.
+- A sign that something is wrong is not yet a criticism. It becomes one when someone lays out *how* it counts against the explanation.
 - Taking away a supporting reason removes the support. It does not make the conclusion false.
 - Missing evidence stays missing. Not having found a counter-case is not the same as having evidence for.
 

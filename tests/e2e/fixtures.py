@@ -71,7 +71,7 @@ PLAIN_LANGUAGE_TERMS = (
 )
 
 REFERENCE_WORKFLOW_TOOL = '''#!/usr/bin/env python3
-"""Reference stdlib workflow_tool.py implementing PROJECT.md Interface Contracts."""
+"""Reference stdlib workflow_tool.py implementing the StoryTest CLI workflow contract."""
 
 import argparse
 import hashlib
@@ -918,7 +918,7 @@ if __name__ == "__main__":
 
 
 def _patch_apply_exact_edits_if_needed(script_path: Path, unit_test_path: Path) -> None:
-    """Ensure tmp_root's apply_exact_edits.py has M1 empty-selector and --section '## Verify' fixes."""
+    """Ensure tmp_root's apply_exact_edits.py has empty-selector and --section '## Verify' fixes."""
     src = script_path.read_text(encoding="utf-8")
     if "if not sel:\n        return None" not in src:
         src = src.replace(
@@ -1629,6 +1629,11 @@ def planted_fault_context(tmp_root: Path, fault_id: str):
         if fault_id == "PF-01":
             create_temp("27 Corrections.md", b"x" * 105_000)
             create_temp("stages/04-plot/output/leak.md", b"legacy stage output\n")
+            create_temp(".scratch_coord/SCRATCH_GATE.md", b"# Synthetic hidden scratch\n")
+            p_gi = backup_file(".gitignore")
+            p_gi.write_text(p_gi.read_text(encoding="utf-8") + "\n.scratch_coord/\n", encoding="utf-8")
+            p_rm = backup_file("README.md")
+            p_rm.write_text(p_rm.read_text(encoding="utf-8") + "\nSee SCRATCH_GATE.md\n", encoding="utf-8")
         elif fault_id == "PF-02":
             p = backup_file("sources/implied-world-theory.md")
             raw = p.read_bytes()
@@ -1710,7 +1715,7 @@ def planted_fault_context(tmp_root: Path, fault_id: str):
     finally:
         for cp in reversed(created_paths):
             cp.unlink(missing_ok=True)
-            if cp.parent.name == "output" and cp.parent.exists():
+            if cp.parent.name in {"output", ".scratch_coord"} and cp.parent.exists():
                 shutil.rmtree(cp.parent, ignore_errors=True)
         for rel, content in saved_files.items():
             fp = tmp_root / rel
@@ -1721,7 +1726,11 @@ def planted_fault_context(tmp_root: Path, fault_id: str):
 
 
 PLANTED_FAULT_SPECS = (
-    ("PF-01", "F1 oversized root diary + stages/*/output/ leak", ("T1-F1-01", "T1-F1-02", "T1-F1-03", "T1-F5-06")),
+    (
+        "PF-01",
+        "F1 oversized root diary + stages/*/output/ + hidden token leak",
+        ("T1-F1-01", "T1-F1-02", "T1-F1-03", "T1-F1-04", "T1-F1-05", "T1-F5-06"),
+    ),
     ("PF-02", "F2 1-byte tamper in frozen sources/implied-world-theory.md", ("T1-F2-01", "T1-F2-02")),
     ("PF-03", "F3 unhardened apply_exact_edits.py --section '## Verify' bug", ("T2-F3-02",)),
     ("PF-04", "F4 missing Working Assumptions & Design-Space Axes in templates/NOTES.md", ("T1-F4-03",)),

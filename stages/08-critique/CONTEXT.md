@@ -1,52 +1,67 @@
-# Stage 08: critique
+# Stage 08: Critique
 
-**Its one job:** find what is wrong with an output (pitches, the plan, or a draft) by critics who did not write it, each hunting one kind of problem, with every finding traced to where it came from.
+**Its one job:** evaluate an active blueprint, proposal set, draft, or two-draft pair through **four sequential clean-room reading lenses** on a marker-free copy, distinguish genuine on-the-page faults from sound scenes, trace every confirmed issue to its root cause, and log the round in `projects/<slug>/critiques/` and `projects/<slug>/NOTES.md`.
 
-The rules every stage shares are in `stages/how-stages-work.md`, and are not repeated here. Unlike stages 01 to 07, this stage is run on whatever output the writer points it at, and usually more than once in a project.
+Shared stage conventions live in [stages/how-stages-work.md](../how-stages-work.md), the autonomous single-agent loop in [WORKFLOW.md](../../WORKFLOW.md), and plain-English standards in [stages/plain-language-guide.md](../plain-language-guide.md). Stage 08 runs across **2–3 rounds** paired with [Stage 09: Revision](../09-revision/CONTEXT.md) in `new-story`, `revise-draft`, `craft-diagnosis`, and `compare-drafts`.
 
 ## Inputs
 
-| Layer | File | Which part | For |
+| Source Role | File | Which part | For |
 |---|---|---|---|
-| 4 | `stages/01-brief-and-premise/output/<project>/project-log.md` (omit for blind critics: reference, section 1) | all | where the run stands; which versions are current |
-| 4 | the target: `stages/01-brief-and-premise/output/<project>/pitches-vN.md`, or the plan (`cast-vN.md`, `world-vN.md`, `plot-vN.md` and `scene-weave-vN.md` in stages 02 to 05), or a draft (`stages/07-dialogue/output/<project>/draft-vN.md`, or stage 06's) | the version named by the writer, or the highest N (for blind critics, clean story text without revision-header notes or `## Verify`) | what is criticised |
-| 4 | `stages/01-brief-and-premise/output/<project>/request.md` (and the writer's raw quoted words from item 1 of any `stages/09-revision/output/<project>/feedback-N.md` — never items 2 to 5) | writer's untouched words only (for the excuse-blind goal checker; omit for a cold first reader) | testing the draft directly against what the writer asked, without workshop excuses (reference, section 1) |
-| 4 | `stages/01-brief-and-premise/output/<project>/brief-vN.md` (highest N), and `premise-vN.md` when one exists (there is none before the pitches, nor for a draft brought in at stage 01) | all (including the voice and preservation record in draft-in mode; omit where the critic kind excludes it: reference, section 1) | what the work was meant to do |
-| 4 | `draft-v1` (draft-in mode, when critiquing a revised draft: in stage 07's output folder, or stage 06's for an action-only draft, including split files; given only where the critic kind includes it: reference, section 1) | all | the writer's original copy, for checking voice and preservation or before-and-after comparison |
-| 4 | the outputs of the stages before the target that its markers name, plus in draft-in mode any planning output built for this revision (such as `world-vN.md` or `plot-vN.md`; omit where the critic kind excludes it: reference, section 1) | the parts the markers name, or all for a draft-in planning output | tracing (reference, section 3) and checking the draft against the revision's plan |
-| 4 | `stages/09-revision/output/<project>/revision-log-<target>-round-N.md` and stage 09's line-by-line diff (a file comparison showing only what changed) | the latest for this target, in a second round or narrow new-prose check (omit for blind critics: reference, section 1) | what the last round changed |
-| 3 | `_config/writer.md` | questions 9, 11 and 14 | helpers at once; the critics and rounds; spoiler-free mode |
-| 3 | `stages/how-stages-work.md` | all | the shared rules |
-| 3 | `stages/08-critique/references/critique-rounds.md` | all | setting up a round, draft critic kinds, a finding, tracing, the ending-backwards lens, the rival |
-| 3 | the craft skill for each critic's kind (where the critic kind uses one), e.g. `.claude/skills/plot/SKILL.md` | "The procedure", Diagnosing and Reply | the critic's method |
-| 3 | the owner theory that skill is built on (where the critic kind uses a craft skill), e.g. `sources/gap-theory-of-narrative.md` | in full the first time in a conversation, as that skill says | the frame |
-| 3 | `.claude/skills/hard-to-vary/SKILL.md` | "The quick version"; for a disputed load-bearing choice, "The procedure" | whether a choice, or a finding, does work |
-| 3 | `.claude/skills/error-correction/SKILL.md` | "Before any claim reaches the owner or a writer" | the claim check on the critique itself |
-
-For a whole work, `story-critique` leads when the writer's account has it (it is not in this repository); the critics above then take one area each.
+| Project state | `projects/<slug>/STATE.md` | all | active mode (`new-story`, `revise-draft`, `craft-diagnosis`, `compare-drafts`), `Run Mode`, `Spoiler Free`, `Chronology Known`, `Iteration Round`, active artifact versions |
+| Writer request | `projects/<slug>/request.md` (plus raw quoted words from item 1 of any `projects/<slug>/revisions/feedback-<k>.md`) | untouched writer words only (**used in Lens 1 Goal Check; withheld during Lens 2 Cold First-Time Reader**) | checking the work directly against what the writer asked, without workshop excuses |
+| Project notes | `projects/<slug>/NOTES.md` | pinned constraints, working assumptions, design-space axes, and prior `### Round <k>` entries (**withheld during Lens 2 Cold First-Time Reader**) | tracking constraints and convergence across rounds |
+| Target artifact | Latest `vN` file(s) in `projects/<slug>/artifacts/` (or `version-a-v1.md` and `version-b-v1.md` in `compare-drafts`), converted first via `workflow_tool.py clean-view` into `projects/<slug>/critiques/clean-round-<k>.md` | marker-free reader copy for Lenses 1–2; working artifact for Lens 3 root-cause tracing | evaluating strictly what lands on the page |
+| Voice & baseline | `projects/<slug>/artifacts/draft-v1.md` and `projects/<slug>/artifacts/brief-vN.md` (`revise-draft` mode; **used in Lens 3, withheld during Lens 2**) | voice and preservation record, sacred lines, and original draft | catching voice drift, seams, and accidental cuts |
+| Human-facing package | `projects/<slug>/PROPOSALS.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`, `SUMMARY.md`, and any `projects/<slug>/deliverables/*.md` (**used in Lens 4**) | all | auditing everyday plain English, causal clarity, and contrastive why-not reasoning |
+| Prior revisions | `projects/<slug>/revisions/round-<k>-log.md` and diff receipts (Round 2+; **withheld during Lens 2**) | what the last round changed | verifying whether substantial new prose introduced fresh contradictions |
+| Writer defaults | [_config/writer.md](../../_config/writer.md) | items 6, 8, 9, 10, 11, and 14 | standing craft rules (Cases 10 and 11), run mode, 2–3 round depth and 4 clean-room lenses, multi-proposal rules, plain English, spoiler-free mode |
+| Workflow & stage guides | [WORKFLOW.md](../../WORKFLOW.md), [stages/how-stages-work.md](../how-stages-work.md), and [stages/plain-language-guide.md](../plain-language-guide.md) | clean-room critique loop, kept-case protections, plain-language glossary | consistent single-agent execution and clear prose |
+| Stage reference | [references/critique-rounds.md](references/critique-rounds.md) | all | four clean-room lenses, sound-scene protection (Case 10), order-neutral comparison (Case 11), grounded finding format, root-cause tracing, ending-backwards lens, and rival view |
+| CLI tooling | [scripts/workflow_tool.py](../../scripts/workflow_tool.py) | `status`, `clean-view`, `check-jargon`, `diff-edits` | deterministic clean-room stripping and jargon checks |
+| Craft guides & theories | Relevant `.claude/skills/` guides ([plot](../../.claude/skills/plot/SKILL.md), [character](../../.claude/skills/character/SKILL.md), [story-world](../../.claude/skills/story-world/SKILL.md), [dialogue](../../.claude/skills/dialogue/SKILL.md), [genre](../../.claude/skills/genre/SKILL.md), [hard-to-vary](../../.claude/skills/hard-to-vary/SKILL.md), [error-correction](../../.claude/skills/error-correction/SKILL.md)), [kept-cases/README.md](../../kept-cases/README.md), and frozen theories in [sources/README.md](../../sources/README.md) | loaded as needed during Lens 3 | stress-testing load-bearing story choices |
 
 ## Process
 
-1. **Read the project log, and name the target and the round:** which output (`pitches`, `plan`, `draft`, or a part such as `draft-ep03`), which version, and which round for that target (rounds are counted per target). Record any edits the writer made to the target since it was handed over (`stages/how-stages-work.md`, section 8).
-2. **Set up the round** (reference, section 1): the kinds of critic, one agent each, none of whom wrote the target; each critic's brief is this contract with its own kind named and its input boundaries respected. In draft-in mode, when critiquing a revised draft, assign at least one critic (such as a seams and voice editor) to check the voice and preservation record against `draft-v1`, and consider an excuse-blind goal checker against `request.md`. On any draft round, do not run a general AI fix verifier (stage 09's exact-edit script handles mechanical edit checks; use the narrow new-prose check only after substantial new prose).
-3. **Each critic writes its findings** in the form of the reference's section 2, and traces each one (section 3; blind critics record any visible marker and mark upstream tracing *not run*, for stage 09 to trace).
-4. **Run the claim check** on each critique before it is handed on.
-5. **Stop for review,** and add a project log entry naming the critiques and the number of findings each.
+1. **Check state and mode boundaries.** Inspect `projects/<slug>/STATE.md` via `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py status <slug> --json`. Confirm the active mode, round number (`1` through `max_rounds`, default `3`), target artifact version(s), `Spoiler Free`, and `Chronology Known`. If a required manuscript is missing in `revise-draft`, `craft-diagnosis` (of an existing draft), or `compare-drafts`, stop cleanly and ask for the text without inventing story prose. If the writer edited handed-over files between passes, run `workflow_tool.py diff-edits <slug>` first.
+2. **Generate a marker-free clean-room copy (`clean-view`).** Before evaluating any working artifact, strip inline source-trace markers, HTML comments, and trailing `## Verify` sections so drafting rationalizations cannot bias the read:
+   ```bash
+   PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py clean-view \
+     projects/<slug>/artifacts/<target>.md \
+     --output projects/<slug>/critiques/clean-round-<k>.md
+   ```
+   *(In `compare-drafts`, run `clean-view` on both `version-a-v1.md` and `version-b-v1.md` into `projects/<slug>/critiques/clean-round-<k>-a.md` and `projects/<slug>/critiques/clean-round-<k>-b.md`.)*
+3. **Run the four sequential clean-room critique lenses** ([references/critique-rounds.md](references/critique-rounds.md), Section 2):
+   - **Lens 1 — Goal Check (Excuse-Blind):** Compare the clean copy directly against verbatim `request.md` and `NOTES.md` hard constraints. Flag unmet requests, dropped constraints, or rationalized shortcuts without moving the goalposts.
+   - **Lens 2 — Cold First-Time Reader (*Cold Reader*):** Set aside all planning sheets, revision logs, and workshop notes; read `clean-round-<k>.md` straight through as a first-time reader. Note what grips, where attention dips, where confusion or flatness creeps in, what promises open or close, and whether the scene is already a **sound scene** with nothing important wrong (Case 10).
+   - **Lens 3 — Craft & Counterfactual:** Stress-test load-bearing choices against the four frozen owner theories ([sources/README.md](../../sources/README.md)) and relevant `.claude/skills/`, running **Remove / Swap / Flip / Two Routes** counterfactual probes and the ending-backwards lens. In `revise-draft`, compare against `artifacts/draft-v1.md` and `artifacts/brief-vN.md` for voice drift, seams, and sacred lines. In `compare-drafts` when `Chronology Known: false`, apply the **Order-Neutral Two-Draft Comparison** protocol (Case 11).
+   - **Lens 4 — Plain-Language & Contrastive-Why:** Audit `PROPOSALS.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`, `SUMMARY.md`, and any reader-facing deliverables against [stages/plain-language-guide.md](../plain-language-guide.md), and run:
+     ```bash
+     PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py check-jargon projects/<slug> --json
+     ```
+     Verify every explanation follows the three-step causal bridge (*on the page -> in the reader's mind -> downstream payoff*) and states plainly *why this choice, why not the alternatives, and what trade-off remains*.
+4. **Ground, stress-test, and trace every finding.** Follow [references/critique-rounds.md](references/critique-rounds.md) Sections 3–5: every raised fault quotes a specific line or sequence, explains what fails on the page (never ungrounded stock notes), passes the flip and swap self-checks, states its plain-English decision basis (*confirmed on the page*, *depends on writer aim*, or *depends on an unsettled fact*), and traces its root cause (this output, an earlier artifact, or a workshop rule).
+5. **Save critique files and update project memory.** Write `projects/<slug>/critiques/round-<k>.md` (or per-lens files `round-<k>-goal-check.md`, `round-<k>-cold-reader.md`, `round-<k>-craft-counterfactual.md`, `round-<k>-plain-language.md`), append the complete `### Round <k>` block under `## Iteration & Critique Ledger` in `projects/<slug>/NOTES.md`, and update `projects/<slug>/STATE.md`.
+6. **Advance automatically (`unaided`) or pause (`interactive` opt-in).** By default, proceed directly into [Stage 09: Revision](../09-revision/CONTEXT.md).
 
 ## Outputs
 
-In `stages/08-critique/output/<project>/`, one file per critic per round, each finding with the marker of its target:
-- `critique-<target>-round-N-<kind>.md` (for example `critique-plan-round-1-logic-and-rules.md`).
+Inside `projects/<slug>/`:
+- `critiques/clean-round-<k>.md` (marker-free reader copy produced by `workflow_tool.py clean-view`; `-a.md` and `-b.md` in `compare-drafts`).
+- `critiques/round-<k>.md` (or per-lens files `round-<k>-goal-check.md`, `round-<k>-cold-reader.md`, `round-<k>-craft-counterfactual.md`, `round-<k>-plain-language.md`) holding all four sequential lenses and grounded findings.
+- Updated `NOTES.md` (`## Iteration & Critique Ledger` -> `### Round <k>` covering all four lenses, concrete findings, and planned revision actions) and `STATE.md`.
 
 ## Verify
 
-Each critique ends with a `## Verify` section recording:
-- **Independence and input boundary:** the critic wrote none of the target, read no other critic's report first, and (for blind critics such as a cold first reader or excuse-blind goal checker) received none of the files excluded by its kind (reference, section 1).
-- **Each finding's trace:** it names the marker it followed and which of the three sources it found; a finding with no marker to follow says so, and a blind critic records upstream tracing as *not run (excluded by blind input boundary; traced in stage 09)*.
-- **The claim check:** flip and swap run on each finding; each "held if" names the aim it waits on.
-- **Voice and preservation (draft-in mode, on a revised draft):** checked against `brief-vN.md`'s voice and preservation record and `draft-v1` (or marked *not run*, with why, if this critic's kind does not cover it; at least one critic in the round must run it).
-- **What was not checked,** and why.
+Record the following checks at the end of `projects/<slug>/critiques/round-<k>.md`:
+- **Clean-room reader copy used:** `workflow_tool.py clean-view` ran before Lens 2 (*Cold First-Time Reader*), removing inline source-trace markers, HTML comments, and `## Verify` footers.
+- **All four lenses completed in order:** Goal Check, Cold First-Time Reader, Craft & Counterfactual, and Plain-Language & Contrastive-Why are each recorded with substantive prose in `projects/<slug>/critiques/` and `projects/<slug>/NOTES.md` (`### Round <k>`).
+- **Sound-scene and line-grounding protection (Case 10):** If a scene already works cleanly, the critique states plainly that it has no important fault (nothing important wrong) and quotes specific lines explaining why it works; every fault raised quotes a specific line and explains what fails on the page, with zero ungrounded stock notes.
+- **Order-neutrality check (Case 11, `compare-drafts` when `Chronology Known: false`):** Critique states openly that draft chronology is unknown, credits early setups in both versions, names story aims under which each version wins, and uses zero order-assuming phrasing.
+- **Root-cause tracing and voice preservation:** Every confirmed fault traces to this output, an earlier artifact, or a workshop rule; in `revise-draft`, voice and sacred lines were checked against `artifacts/draft-v1.md` and `artifacts/brief-vN.md`.
+- **Honest scope:** Any lens check or comparison not run is stated plainly with the reason.
 
-## Review stop
+## Handoff & Opt-In Interactive Checkpoint
 
-The writer reads the critiques, and may strike a finding, add their own, or send the work straight to stage 09. A finding the writer rejects is recorded as rejected in the revision log, with their reason. In **spoiler-free mode**, follow `stages/how-stages-work.md`, section 3.
+- **Unaided default (`Run Mode: unaided`):** advance directly to [Stage 09: Revision](../09-revision/CONTEXT.md) to settle findings, apply surgical exact edits, and update project deliverables (continuing across 2–3 rounds until the Final-Round Stopping Rule closes the loop).
+- **Interactive opt-in (`Run Mode: interactive`):** only when `Run Mode: interactive` is set in `STATE.md`, pause after writing `critiques/round-<k>.md` and updating `NOTES.md` / `STATE.md`, present a plain-English summary of findings (strictly zero plot reveals or quoted story prose if `Spoiler Free: true`), and wait for the writer to strike, add, or prioritize items before running Stage 09.

@@ -1,34 +1,37 @@
-# Scene weave worksheet
+# Scene Weave Worksheet
 
-*Sources: Truby, The Anatomy of Story (the scene list, and many-stranded television drama, both already held in the plot skill) and The Anatomy of Genres (serial television and moral decisions), in the workshop's own words; the Gap theory (principle 4 Scheduling, principle 5 Promise, Part 2 section 4 on mystery and wonder, writer's question 2) and the Anticipation theory (principle 7 The ratchet) as the frame; the Fourth Direction season project's practice (a plan holding every episode's events).*
+*Sources: John Truby, The Anatomy of Story (the ordered scene list and multi-stranded drama, covered in the plot craft guide) and The Anatomy of Genres (serial drama and recurring moral decisions); the Gap theory ([gap-theory-of-narrative.md](../../../sources/gap-theory-of-narrative.md), principles 4 and 5, Part 2 on mystery and wonder, writer's question 2) and the Anticipation theory ([anticipation-theory.md](../../../sources/anticipation-theory.md), principle 7 on rising-and-releasing tension) as the narrative frame; plus serial-television planning practice that tracks episode scenes and season arcs together.*
 
-**What is already in the skills, and not repeated here.** The scene list with its columns, and how to reorder, merge, cut and add; weaving strands, crosscutting and subplots; many strands in one group: `.claude/skills/plot/references/scenes.md`, sections 5 to 7. The tension chart and its faults: `.claude/skills/plot/references/suspense-and-fear.md`, section 7. This file adds the order of work, the output's shape, and a second level for a series: the season above the episode (section 2), which the skills do not cover.
+**What is already in the craft guides, and not repeated here.** The scene list columns and how to reorder, merge, cut, and add scenes, plus weaving strands, crosscutting, and ensemble strands live in [.claude/skills/plot/references/scenes.md](../../../.claude/skills/plot/references/scenes.md). The tension chart and its common faults live in [.claude/skills/plot/references/suspense-and-fear.md](../../../.claude/skills/plot/references/suspense-and-fear.md). This worksheet adds the step-by-step order of work (Section 1), the season-above-episode layer for a series (Section 2), and the exact output layout inside `projects/<slug>/artifacts/` (Section 3).
 
 Contents: 1 Order of work. 2 A series: the season and the episode. 3 What the output holds.
 
 ## 1. Order of work
 
-1. **From jobs to scenes.** Take stage 04's jobs table and reveal list. Each event becomes one or more scenes, each summed up in a single line by the one thing that happens in it.
-2. **Fill the columns** of the scene list (`scenes.md`, section 6): strand, job served, gap changed, knowledge position, tension.
-3. **Work the list** as `scenes.md`, section 6, says.
-4. **Weave the strands** (section 7 there): what each crosscut is for; read each strand alone.
-5. **Chart the tension column** and look for its faults (`suspense-and-fear.md`, section 7).
-6. **Opening and closing scenes** (`scenes.md`, section 5).
-7. **For a series,** the second level (section 2 below).
+1. **From plot jobs to scenes.** Take Stage 04's jobs table and reveal list (`projects/<slug>/artifacts/plot-vN.md`). Turn each event into one or more scenes, summing up each scene in a single plain line naming the concrete thing that happens.
+2. **Fill the scene-list columns** ([scenes.md](../../../.claude/skills/plot/references/scenes.md)): strand, plot job served, story question opened or closed, who knows what (reader ahead, learning alongside the character, or kept waiting), and tension level.
+3. **Work the list** ([scenes.md](../../../.claude/skills/plot/references/scenes.md)): tighten weak turns, reorder reveals so surprises land fairly, and merge redundant beats. Keep concise scenes whose genuine job is showing the world going about business of its own (Implied World) when they earn their place in the story's attention budget, and keep dramatic-irony scenes where the reader sees danger the characters do not yet see.
+4. **Weave the strands** ([scenes.md](../../../.claude/skills/plot/references/scenes.md)): state what each crosscut accomplishes (contrast, tightening time, or echo) and read each strand straight through on its own to make sure no thread stalls or vanishes.
+5. **Chart the tension column** and check for rhythm faults ([suspense-and-fear.md](../../../.claude/skills/plot/references/suspense-and-fear.md))—straight climb with no breath, full collapse to zero before the end, or mechanical equal spacing.
+6. **Check opening and closing scenes** ([scenes.md](../../../.claude/skills/plot/references/scenes.md)) so the opening hooks cleanly and the ending reframes what came before.
+7. **For a series,** add the season-and-episode layer (Section 2 below).
 
 ## 2. A series: the season and the episode
 
-A season is a story in two sizes at once, and the plan has to show both *(the workshop's reading, from the season project's practice and the sources below)*:
-- **Each strand in an episode does its own core jobs:** the rule for many strands in `scenes.md`, section 7.
-- **The season does the seven jobs across its episodes.** The season's hero, desire, opponent, plan, final clash and settlement are placed episode by episode, in a season jobs table like stage 04's, with a column for the episode.
-- **Each open question belongs to one size, and its emphasis matches.** In the Gap theory's terms, a mystery is a promise to answer and a wonder a promise to leave open, and emphasis is what sets which it is: a question lingered on, chased and brought back is a mystery; one mentioned in passing and never pressed is a wonder (principle 5; Part 2, section 4; writer's question 2). So for every question the plan opens, say whether this episode closes it, this season closes it, a later season will (name where), or it is a wonder. A question the plan presses cannot be filed as a wonder: the theory's own case of that is *Lost*, which pressed questions and left them unanswered, and read as betrayal. A mystery the plan never assigns is a promise that may be broken.
-- **Moral decisions across the season.** Truby observes that many long-running serial dramas rest on a world that keeps putting its people to moral decisions, and that this is what lets them run for years *(fitted from a list of shows; asserted as the reason)*. Where the story's question is a moral one, place the steps of stage 02's moral line across episodes, one or two per episode, so the season argues its question through what is done. Where it is not, say so.
-- **The ratchet across episodes.** Tension should rise in steps with partial releases (Anticipation principle 7); across a season, the release at an episode's end must not also release the season's larger threat, or the next episode starts from zero.
+A series season tells a story at two scales at once—each individual episode and the full season—so the plan tracks both together:
+
+- **Each strand in an episode carries its own core jobs:** follow the multi-strand guidance in [scenes.md](../../../.claude/skills/plot/references/scenes.md) so subplots turn rather than idle.
+- **The season completes the seven core plot jobs across its episodes.** Place the season's hero, desire, opponent, plan, battle, self-revelation, and new equilibrium episode by episode in a season jobs table matching Stage 04's layout, with an added column naming the episode.
+- **Every open question belongs to one scale, and its emphasis matches.** In the Gap theory's plain terms, a *mystery* is a promise to answer and a *wonder* is a promise to leave open—and narrative emphasis decides which one the reader expects. A question the story lingers on, investigates, and keeps bringing back is a mystery; one mentioned in passing and never pressed is a wonder ([gap-theory-of-narrative.md](../../../sources/gap-theory-of-narrative.md)). For every open question, state whether this episode closes it, this season closes it, a named later season will close it, or it stays a wonder. A question the plan actively presses cannot be filed away as a wonder: as the Gap theory notes with *Lost*, pressing questions and leaving them unanswered reads to audiences as a broken promise.
+- **Moral decisions across the season.** Many long-running serial dramas sustain momentum for years by building a world that repeatedly forces characters into hard moral choices (a practical pattern observed across durable series rather than a universal law). Where the story's central question is a moral one, place the steps of Stage 02's moral line across episodes—one or two per episode—so the season argues its question through action rather than speeches. Where the series is not built around a moral argument, note that plainly.
+- **Rising-and-releasing tension across episodes.** Tension climbs in steps with partial releases ([anticipation-theory.md](../../../sources/anticipation-theory.md)); across a season, resolving an episode's immediate threat must not drain the season's larger threat to zero, or the next episode has to start cold.
 
 ## 3. What the output holds
 
-`scene-weave-vN.md`, each part with its marker:
-1. The scene list, as a table with the columns in `scenes.md`, section 6.
-2. The strands, and what each crosscut is for.
-3. The tension chart, with its faults found and what was done.
-4. For a series: an episode table (episode, strands, the season job each episode does, the questions it opens and where each closes), then one scene list per episode, each in its own file if the plan would pass 100,000 bytes (`stages/how-stages-work.md`, section 4).
+Save the scene weave as `projects/<slug>/artifacts/scene-weave-vN.md` (never overwriting an earlier version):
+
+1. **The scene list,** formatted as a clear table with the columns from [scenes.md](../../../.claude/skills/plot/references/scenes.md) (strand, job served, story question changed, who knows what, and tension level).
+2. **The strands,** noting what each crosscut achieves and confirming each strand reads cleanly on its own.
+3. **The tension chart,** naming any pacing faults found and how they were fixed (or why an intentional exception works for the reader).
+4. **For a series:** a season episode table (episode, active strands, season job served, questions opened, and where each closes), followed by one scene list per episode. If the combined file would approach `100,000` bytes ([stages/how-stages-work.md](../../how-stages-work.md)), split per episode with the part suffix **after** `-vN` (`scene-weave-vN-ep01.md`, `scene-weave-vN-ep02.md`, etc.) so `scripts/workflow_tool.py status` tracks staleness automatically.
+5. **Working verification footer:** keep optional internal source-trace comments and the trailing `## Verify` block inside `projects/<slug>/artifacts/`, and strip them via `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py clean-view` before Stage 08 critique or human-facing delivery ([stages/plain-language-guide.md](../../plain-language-guide.md#4-stripping-internal-drafting-markers-before-delivery)).

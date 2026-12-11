@@ -100,13 +100,49 @@ EXPECTED_GENRE_PROFILES = (
 
 BANNED_EBOOK_EXTENSIONS = (".epub", ".mobi", ".azw3", ".pdf")
 
-COORDINATION_MARKERS = (
-    "teamwork_preview_",
-    "ORIGINAL_REQUEST.md",
-    "GATE_STATUS.md",
-    "TEST_INFRA.md",
-    "TEST_READY.md",
+ALLOWED_DOT_DIRS = frozenset({".claude", ".git"})
+
+ALLOWED_ROOT_UPPERCASE_MDS = frozenset(
+    {
+        "README.md",
+        "CLAUDE.md",
+        "WORKFLOW.md",
+        "CONTEXT.md",
+        "CHANGELOG.md",
+        "LICENSE.md",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+    }
 )
+
+ALLOWED_UPPERCASE_REPO_MDS = frozenset(
+    {
+        "README.md",
+        "CLAUDE.md",
+        "WORKFLOW.md",
+        "CONTEXT.md",
+        "CHANGELOG.md",
+        "LICENSE.md",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "STATE.md",
+        "NOTES.md",
+        "DECISIONS.md",
+        "OPEN_QUESTIONS.md",
+        "PROPOSALS.md",
+        "SUMMARY.md",
+        "SKILL.md",
+        "OWNER_EDITS.md",
+        "TODO.md",
+    }
+)
+
+_ROOT_UPPER_MD_RE = re.compile(r"^[A-Z][A-Z0-9_]*\.md$")
+_UPPER_COORD_MD_RE = re.compile(r"^[A-Z][A-Z0-9_]{2,}\.md$")
+_MULTIWORD_UPPER_MD_RE = re.compile(r"^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\.md$")
+_SUBDIR_PREFIX_RE = re.compile(r"^([a-z][a-z0-9]*_[a-z][a-z0-9]*_)")
 
 SUBAGENT_DIRECTIVE_PATTERNS = (
     re.compile(r"Nobody grades their own work", re.IGNORECASE),
@@ -125,13 +161,70 @@ def sha256_file(path: Path) -> str:
 
 def discover_unexpected_dot_dirs(repo_root: Path) -> list:
     """Discover hidden top-level directories other than .claude and .git at runtime."""
+    repo_root = Path(repo_root)
     if not repo_root.is_dir():
         return []
     return sorted(
         p.name
         for p in repo_root.iterdir()
-        if p.is_dir() and p.name.startswith(".") and p.name not in {".claude", ".git"}
+        if p.is_dir() and p.name.startswith(".") and p.name not in ALLOWED_DOT_DIRS
     )
+
+
+def discover_unexpected_root_uppercase_mds(repo_root: Path) -> list:
+    """Discover non-allowlisted uppercase *.md files placed directly at repo_root."""
+    repo_root = Path(repo_root)
+    if not repo_root.is_dir():
+        return []
+    return sorted(
+        p.name
+        for p in repo_root.iterdir()
+        if p.is_file()
+        and _ROOT_UPPER_MD_RE.match(p.name)
+        and p.name not in ALLOWED_ROOT_UPPERCASE_MDS
+    )
+
+
+def discover_unexpected_coordination_md_files(repo_root: Path) -> list:
+    """Find non-allowlisted root uppercase *.md or nested multi-word ALL-CAPS *.md files in active repo."""
+    repo_root = Path(repo_root)
+    if not repo_root.is_dir():
+        return []
+    hits = []
+    for rel, full in iter_repo_files(repo_root):
+        if not full.is_file():
+            continue
+        if "/" not in rel:
+            if _ROOT_UPPER_MD_RE.match(full.name) and full.name not in ALLOWED_ROOT_UPPERCASE_MDS:
+                hits.append(rel)
+        elif _MULTIWORD_UPPER_MD_RE.match(full.name) and full.name not in ALLOWED_UPPERCASE_REPO_MDS:
+            hits.append(rel)
+    return sorted(hits)
+
+
+def discover_runtime_coordination_tokens(repo_root: Path) -> list:
+    """Dynamically discover hidden dot-dir names, uppercase *.md artifact names, and >=10-char subdir prefixes."""
+    repo_root = Path(repo_root)
+    if not repo_root.is_dir():
+        return []
+    tokens = set()
+    for dot_name in discover_unexpected_dot_dirs(repo_root):
+        tokens.add(dot_name)
+        base = repo_root / dot_name
+        for cur_dir, dirnames, filenames in os.walk(base):
+            rel = os.path.relpath(cur_dir, base)
+            depth = 0 if rel == "." else len(Path(rel).parts)
+            for fname in filenames:
+                if _UPPER_COORD_MD_RE.match(fname) and fname not in ALLOWED_UPPERCASE_REPO_MDS:
+                    tokens.add(fname)
+            if depth in (0, 1):
+                for dname in dirnames:
+                    m = _SUBDIR_PREFIX_RE.match(dname)
+                    if m and len(m.group(1)) >= 10:
+                        tokens.add(m.group(1))
+            if depth >= 2:
+                dirnames[:] = []
+    return sorted(tokens)
 
 
 def iter_repo_files(repo_root: Path):
@@ -711,12 +804,12 @@ def count_verbatim_spans(source_texts: list, target_text: str, run_length: int =
     return (hit_count, first_idx)
 
 
-def _strip_for_spoiler_window(raw_text: str) -> str:
-    """Strip HTML comments, ATX headings, and inline [from: ...] tags before 8-word overlap windowing."""
+def _strip_for_spoiler_window(raw_text: str, strip_headings: bool = True) -> str:
+    """Strip HTML comments, inline [from: ...] tags, and optionally ATX headings before 8-word windowing."""
     no_comments = re.sub(r"<!--.*?-->", "", raw_text, flags=re.DOTALL)
     out = []
     for ln in no_comments.splitlines():
-        if re.match(r"^\s*#{1,6}\s+", ln):
+        if strip_headings and re.match(r"^\s*#{1,6}\s+", ln):
             continue
         out.append(re.sub(r"\s*\[from:[^\]]*\]", "", ln))
     return "\n".join(out)
@@ -826,7 +919,10 @@ def verify_unseen_orchard_tree(unseen_dir: Path, stages_dir: Path = None, repo_r
 
     if source_grams:
         for target_path, disp_name in scan_targets:
-            cleaned_tgt = _strip_for_spoiler_window(target_path.read_text(encoding="utf-8", errors="replace"))
+            cleaned_tgt = _strip_for_spoiler_window(
+                target_path.read_text(encoding="utf-8", errors="replace"),
+                strip_headings=False,
+            )
             tgt_words = word_tokens(cleaned_tgt)
             hits = 0
             first_offset = -1
@@ -1594,7 +1690,7 @@ def stage_post_handover_edit_and_diff(
     repo_root: Path,
     slug: str = "owner-edit-probe",
 ) -> tuple:
-    """Discover M2's diff-edits baseline snapshot convention cleanly (Rule AB-6) and return (proc, owner_edits_text)."""
+    """Discover the diff-edits baseline snapshot convention cleanly and return (proc, owner_edits_text)."""
     workflow_tool = Path(repo_root) / "scripts" / "workflow_tool.py"
     source_owner_edits = Path(repo_root) / "stages" / "owner-edits.md"
     template_owner_edits = (

@@ -12,7 +12,6 @@ sys.dont_write_bytecode = True
 from tests.e2e import E2ETestCase, e2e_test
 from tests.e2e.helpers import (
     BANNED_EBOOK_EXTENSIONS,
-    COORDINATION_MARKERS,
     EXPECTED_GENRE_PROFILES,
     EXPECTED_SKILLS,
     EXPECTED_STAGES,
@@ -20,7 +19,8 @@ from tests.e2e.helpers import (
     assert_no_traceback,
     copy_repo_for_mutation,
     count_plain_language_glossary_terms,
-    discover_unexpected_dot_dirs,
+    discover_runtime_coordination_tokens,
+    discover_unexpected_coordination_md_files,
     extract_proposals,
     has_comparative_rationale,
     init_and_populate_workspace,
@@ -120,9 +120,9 @@ class Tier1FeatureTests(E2ETestCase):
             bool(re.search(r"(?m)^\s*(?:__pycache__/?|\*\.pyc)\s*$", gitignore)),
             ".gitignore must exclude __pycache__/ or *.pyc",
         )
-        unexpected_hidden = discover_unexpected_dot_dirs(self.repo_root)
-        for token in (*unexpected_hidden, *COORDINATION_MARKERS):
-            self.assertNotIn(token, gitignore, f".gitignore must not reference orchestration token '{token}'")
+        runtime_tokens = discover_runtime_coordination_tokens(self.repo_root)
+        for token in runtime_tokens:
+            self.assertNotIn(token, gitignore, f".gitignore must not reference coordination token '{token}'")
 
         self.assertRegex(
             gitattributes,
@@ -140,20 +140,20 @@ class Tier1FeatureTests(E2ETestCase):
         self.require_dir(self.repo_root)
         files = [(rel, full) for rel, full in iter_repo_files(self.repo_root) if full.is_file()]
         self.assertGreaterEqual(len(files), 1, "Expected non-empty repository file tree")
-        unexpected_hidden = discover_unexpected_dot_dirs(self.repo_root)
-        hidden_leaks = []
-        marker_leaks = []
+        unexpected_coord_mds = discover_unexpected_coordination_md_files(self.repo_root)
+        runtime_tokens = discover_runtime_coordination_tokens(self.repo_root)
+        token_leaks = []
         for rel, full in files:
             text = full.read_text(encoding="utf-8", errors="ignore")
-            for hidden_name in unexpected_hidden:
-                if hidden_name in text:
-                    hidden_leaks.append(f"{rel} ({hidden_name})")
-            if rel != "tests/e2e/helpers.py":
-                for marker in COORDINATION_MARKERS:
-                    if marker in text:
-                        marker_leaks.append(f"{rel} ({marker})")
-        self.assertEqual(hidden_leaks, [], f"Hidden dot-folder name leaked into tracked files: {hidden_leaks}")
-        self.assertEqual(marker_leaks, [], f"Orchestration coordination markers leaked into repo files: {marker_leaks}")
+            for token in runtime_tokens:
+                if token in text:
+                    token_leaks.append(f"{rel} ({token})")
+        self.assertEqual(
+            unexpected_coord_mds,
+            [],
+            f"Unexpected uppercase coordination markdown files found in active repo: {unexpected_coord_mds}",
+        )
+        self.assertEqual(token_leaks, [], f"Runtime-discovered coordination tokens leaked into tracked files: {token_leaks}")
 
     @e2e_test("T1-F1-06", tier=1, feature="F1")
     def test_f1_06_clean_claude_settings_without_blocking_commit_hooks(self):

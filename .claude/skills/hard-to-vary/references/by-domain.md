@@ -36,7 +36,7 @@ The "did not show" jobs are the ones people forget. A diagnosis that accounts fo
 
 **Tests that bite:** remove; swap; check the patches.
 
-Every decision gets one of three honest marks: **held** (name the requirement that forces it), **free** (any of several would do; say so, and pick for convenience), or **inherited** (there because it was there before). Trouble comes from free and inherited choices presented as forced. In the status marks used elsewhere in this skill, *free* maps to loose and harmless; *inherited* maps to fitted provenance. A free choice is not owner-fixed merely because it is free. When the design does not exist yet and you are building it, read `building.md`.
+Every decision gets one of three honest marks: **held** (name the requirement that forces it), **free** (any of several would do; say so, and pick for convenience), or **inherited** (there because it was there before). Trouble comes from free and inherited choices presented as forced. In the test results used elsewhere in this skill, *free* means loose and harmless; *inherited* means it was carried over from past habit rather than tested here. A free choice is not kept fixed outside the test merely because it is free. When the design does not exist yet and you are building it, read `building.md`.
 
 **Tests that bite when building:** pull (good parts that fight at the joints); a gauge for every catch-all.
 
@@ -99,11 +99,11 @@ This does not test whether a choice is beautiful. It tests the claim that a choi
 
 **Tests that bite:** remove; swap; two routes to one job.
 
-**Case.** A rescue story opens with the hero climbing a lift shaft by hand. Later the lift falls down that shaft and she saves herself by catching a ledge.
-- *Remove the climb:* the fall has nothing to contrast with; the catch is luck.
-- *Swap it for climbing stairs:* slow, effortful, upward, so the contrast job is still done. But she never touches the ledge, so the catch is no longer earned. The job "earn the catch" is what holds *this shaft* in place.
-- *Swap "fifty-one rungs" for forty:* nothing changes. The number is free. What is held is that she had *counted* them.
-- *Two routes:* she hides a chipped tooth and she hides a warning tag. Both show that she conceals harm. Either alone would do. Keep both only if each has a second job.
+**Case.** A theatre mystery opens with an apprentice stagehand re-knotting a frayed hemp counterweight line in the dark fly-loft by touch alone. In the final act, the saboteur cuts the house lights and drops the iron fire-curtain; she stops the drop by finding and locking the right pin rail in total darkness.
+- *Remove the opening rigging scene:* the climax has no quiet earlier routine to contrast with, and her blind grab in the dark reads as pure luck.
+- *Swap it for sweeping the darkened stage:* slow, solitary work in shadow, so the contrast job is still done. But she never learns the layout of the pin rail, so stopping the curtain is no longer earned. The job "earn the blind lock-down" is what holds *the fly-loft rigging* in place.
+- *Swap "seventeen brass pins" for twelve:* nothing breaks. The exact number is a free choice. What is held in place is that she knows the rail *by touch*.
+- *Two routes:* she tucks a torn rehearsal schedule into her pocket and also brushes chalk dust off her cuff. Both only show that she hides her late-night visits. Either alone does that job; keep both only if each also pays off a second job later.
 
 A scene that survives every swap is decoration. A scene that does four jobs at once is very hard to replace, and that is what people mean when they say a story feels inevitable.
 

@@ -1,81 +1,42 @@
 # Word list
 
-This file matches the plain words used in this skill to the terms of the source theory, so that anyone can trace a step of the skill back to where it came from.
+This file is a plain-English glossary of the testing terms used in this skill, so anyone can check what a word means without having to hunt through the other reference files.
 
-## Where the sources are
+## Where the ideas come from
 
-- **The source theory:** "Claude Fable Semantics - a structural class of explanatory creativity, with selected and constructed correspondence", revision 1 (file 11). In this repository it is `foundations/claude-fable-semantics.md`, from the repository root. It is a frozen source: this skill reads from it and does not change it. Part numbers below refer to that file. The skill was first written against file 10; revision 1 changes one claim, Derivation 3, and the rows that cite it now follow revision 1.
-- **The original idea:** "hard to vary" as the mark of a good explanation comes from David Deutsch, *The Beginning of Infinity* (2011), and his 2009 talk on explaining explanation. The seasons example is his. It is retold here in fresh words.
+- **The core idea:** "hard to vary" as the mark of a good explanation comes from David Deutsch, *The Beginning of Infinity* (2011), and his 2009 talk on explaining explanation. The seasons example in the main file is his, retold in fresh words.
+- **How this skill uses it:** This skill turns that idea into concrete, everyday stress tests—**Remove**, **Swap**, **Flip**, **Poke**, **Reverse**, and **Two Routes**—that work on story choices, diagnoses, plans, arguments, rules, and written instructions without requiring any external theory document.
 
-## Plain word to source term
+## Plain-English glossary
 
-| Plain word in this skill | Term in the source theory | Where | Meaning in one line |
-|---|---|---|---|
-| parts, and how they depend on each other | organization; components; ports | Part II | The pieces of an explanation (or of the real thing) and the ties between them. |
-| a change to the world; a poke | admitted edit | Part II | Something you could alter about the situation: set a value, remove a piece, swap a rule. |
-| the change list | contract | Part III | The set of changes the claim says it covers. Anything left off must be left off openly. |
-| what is asked | query | Part III | The exact thing the question wants read off: a result, what can be told from a reading, whether a route exists. |
-| the question | question (target, contract, baseline, query, obligations, provenance) | Part III | What is being explained, over which changes, from what starting state, asking what. |
-| the kind of question | the respect of a question | Part III | Forward (production), backward (identification), blocked (obstruction), rule-status, purpose. Fixed by what is asked and the change list, not by a label. |
-| the match-up | transport | Part IV | The claimed pairing between parts of the explanation and parts of the real thing, including how changes to one translate to the other. |
-| each part moves as its counterpart moves | component fidelity (F1) | Part V | Every working part responds to each listed change as the matching piece of the real thing does. |
-| the whole moves as the whole moves | global fidelity (F2) | Part V | The assembled explanation agrees with the assembled thing, so no shared tie has been lost. |
-| it answers the question that was asked | question fidelity (A) | Part V | The answer it gives equals the real answer under every listed change, for *this* query. |
-| the answer is not hidden in the starting points | non-circular dependence | Part V | The answer is produced by the parts; some change that removes a working part changes the answer. |
-| the change list is not empty and says what it leaves out | non-vacuity | Part V | The baseline is possible, and every possible change left off the list is left off by a stated limit. |
-| still explains; survives | Account (E) | Part V | Passes all five checks above. |
-| working parts | active commitments (Γ) | Part V | The parts claimed to be doing the explaining. |
-| a set of parts that is enough | support set (S) | Part VI | A selection of working parts that still passes all five checks. |
-| a group you cannot remove together | critical block (B) | Part VI | Parts whose joint removal breaks the explanation, even if no single one does. |
-| two routes to one job | redundant routes | Part VI | Each part helps; neither is needed alone. |
-| an added part that breaks it | interference | Part VI | The full version fails though a smaller one passes. |
-| many small limits together | infinitary support | Part VI | No smallest sufficient set exists; the group does the work. |
-| where a variation tips it from passing to failing | boundary (D) | Part VI | Pairs of versions on either side of the line. |
-| jobs | explanatory jobs (F) | Part VI | The things the explanation has to account for. |
-| the versions that survive | Pres(F) | Part VI | The variations of the explanation that still do every job. |
-| hard to vary; reach | Hard-to-vary: for F ⊆ F′, Pres(F′) ⊆ Pres(F) | Part VI | More jobs can only shrink the surviving versions. It need not shrink them, and counting jobs proves nothing. |
-| a label does no work | kinds are edit-signatures (K); Derivation 1 | Part II, Part XVI | A part is what it does under the listed changes and nothing more. |
-| the same explanation at this level | Derivation 2 | Part XVI | Two candidates that no listed change can separate are one account at that grain. |
-| fitted | selected provenance | Part IV | Produced by blind trial and survival on a history of cases. |
-| built | constructed provenance | Part IV, Part X | Produced by guessing with the target in view, and criticism. |
-| asserted | declared provenance | Part IV | Simply written down by the person making the model. |
-| held by its past only where it was tested; open elsewhere only if a rival from the same pool also survived | Derivation 3 (revision 1) | Part XVI; Part IV | Survival on the cases met says nothing about a change it never met. There its value is open only if the pool holds another version that survived the same cases and differs there; otherwise the pool, or another stated constraint, fixes it. |
-| the pool a fitted part came from | population (𝒯) | Part IV, Part XII | The versions the same tuning could have produced. It is part of the claim: what the past leaves open is what the pool leaves open. |
-| being caught out; surprise | violation; surprise; Derivation 4 | Part IV, Part XVI | A failure on a change outside the history it was fitted on. |
-| re-tune, or build a new part | selection response; construction response | Part IV, Derivation 10 | Learning versus creating. |
-| working backwards from the result | identification presented as production | Part V, Part VII | Right numbers, wrong direction. |
-| what the evidence can hold in place | identification; fibres; kernels | Part VII | A feature is settled by readings only if every state giving those readings agrees on it. |
-| repeats add nothing | "repeating rows changes no kernel" (I4) | Part VII | Only an independent check can settle more. |
-| something no allowed step changes | invariant; obstruction (O1) | Part VII | The ground for "it cannot happen". |
-| explaining an absence | explanations that remove structure | Part VII | Tested by putting the missing piece in. Marked in the source as possibly inadequate. |
-| freeze the question | frozen assessment; historical index; Derivation 7 | Part VIII, Part XVI | A claim is tied to the question it was made about. |
-| a new claim | a new index | Part VIII, Part XI | Changing the change list or what is asked makes a different claim, to be recorded. |
-| moving the goalposts | changing the index without recording it | Derivation 7 | A failure of the record, not an allowed move. |
-| finding the right question | constructed contract; Derivation 5 | Part III, Part XVI | A question can itself be the creative result. |
-| a failed test knocks down the bundle | what a test refutes (K3) | Part IX | From theory and background and test set-up together predicting wrongly, only "not all three" follows. |
-| a sign is not yet a criticism | bearing (K1) | Part IX | It becomes one when it is shown how it bears. |
-| removing a reason removes support, not truth | standing (K2) | Part IX | Withdrawing a premise removes a licence. |
-| missing evidence stays missing | receipts | Part IX | Absence of a counter-case is not evidence for. |
-| near enough, and how error grows | approximate transport (T2) | Part VIII | Without a bound on growth, nothing follows about the long run. |
-| same outputs, different insides | Derivation 9 | Part XVI | What comes out does not settle how it works. |
-| where a job came from: given, fixed, added | provenance of a contract (declared, selected, constructed) | Part III | The skill's three job tags are its own. The source gives provenance (declared, selected, constructed) to the contract as a whole, not to each job, and *fixed* is not a provenance: it says a job is not up for test. A job the tester wrote is the tester's addition. |
-| held if | Pres(F) depends on the job set F | Part VI | Which versions survive depends on which jobs are on the list. A part held only by a doubtful job is held relative to that job. |
-| scope: owner-fixed/outside the test | frozen contract / stated exclusion | Part III | Skill reporting field. It records that the owner explicitly excluded the part from this assessment; it is not a finding that the part is held. |
-| dependency: borrowed from another explanation | support lies in another account | Part V–VI | Skill reporting field. It records where this part's support is being deferred; it is separate from status and from fitted/built/asserted provenance. |
-| parts that pull against each other | interference | Part VI | The full set fails though smaller sets pass. |
-| a catch-all needs a gauge | non-vacuity: every excluded change is excluded by a stated scope | Part V | What the claim does not cover must be said out loud, and here also measured. |
-| a fitted part cannot be confirmed on the cases it was fitted to | Derivation 3; "repeating rows changes no kernel" (I4) | Part XVI, Part VII | Survival on a history says nothing new about that history. |
-| seen, claimed, recalled, worked out | receipts; evidence leaves | Part IX | Each claim traces to an event. A memory is a different event from a reading. |
-| the three layers of a home-made test: the thing, the rig, the inputs | what a test refutes (K3) | Part IX | A failed test bears on theory, background and set-up together, and nothing narrower; (K3) says nothing about a test that passes. |
-| freeze the rig after one case; count the patches | selected provenance; Derivation 3 | Part IV, Part XVI | A rig tuned on one case is fitted to it and says nothing yet about cases it has not met. |
-| every change after research is a new claim | historical index; Derivation 7 | Part VIII, Part XVI | The old claim stays as it was. |
-| watch the part as well as the outcome; a measurement moves when only its reading is changed | measurement and causal signatures; roles are derived | Part II | A part is a cause or a measurement by how it responds to the listed changes. |
-| a held limit carries its reason inside the explanation | hard-to-vary over scope: Pres(F) under edits to the contract | Part III, Part VI | A limit is a part; swap it and see what breaks. |
-| not truth, not a score, not elegance | "What this document does not claim"; "What (E) does not exclude" | Part 0, Part V | No probability of truth, no ranking, no merit function. |
-| taste is a separate matter | normative relation (N); effect, purpose, aesthetic reason | Part XI | Supplied from outside when claimed; not derived. |
+| Term in this skill | Plain-English meaning | Why it matters when testing |
+|---|---|---|
+| **hard to vary** | You cannot change a working part of an explanation and still have it do all of its jobs. | If swapping details changes nothing, those details were never held in place by the thing being explained. |
+| **parts and match-up** | The pieces claimed to do the work, and how each piece corresponds to a real piece of the situation. | Checked by watching what moves when things change, not by how tidy the names sound. |
+| **change list** | The set of changes to the situation that the explanation claims to cover. | An explanation that only matches one fixed outcome has not been tested; anything left off the list must be stated openly up front. |
+| **frozen question** | What is being explained, over what range, and what exactly is being asked—held still while tests run. | Changing the question mid-test creates a new claim; record it as a new claim instead of quietly moving the goalposts. |
+| **jobs** | The concrete things the explanation has to account for, each stated as a contrast (why this *and not that*). | Tag each job as **given** (the owner named it), **fixed** (a stated requirement), or **added** (you proposed it) so you never mistake your own additions for the owner's requirements. |
+| **Remove** | Take a part out—alone, and then in pairs or groups—and check which job breaks. | Finds parts that do real work, parts that are idle, and groups that only work together. |
+| **Swap** | Replace a part with a realistic near neighbour while keeping the question unchanged. | If the swap works just as well, the specific detail is loose; what the two versions share is often the part that is really held. |
+| **Flip** | Hold the stated starting conditions fixed and ask whether the explanation could have covered the opposite outcome just as smoothly. | Catches flexible stories that explain anything after the fact. (For derived math/logic conclusions, drop or weaken a condition instead.) |
+| **Poke** | Name one change that should move the outcome and a neighbouring change that should not, watching both the part and the outcome. | Separates real causes from mere labels or measurements that move when you only alter how a reading is taken. |
+| **Reverse** | Test the direction actually claimed by intervening on the supposed cause and separately on the supposed effect. | Prevents reading a backward inference ("what can we tell from what we see?") as a forward cause ("what produces it?"). |
+| **Two Routes** | Two parts that each cover the same job on their own, so removing either alone leaves the job intact while removing both breaks it. | Not a fault by itself; report both parts, and keep both only if each also serves a second job. |
+| **critical group** | A group of parts that must be removed together to break a job, even though no single member looks required on its own. | Prevents accidentally cutting every member of a backup pair because each looked removable alone. |
+| **pull (interference)** | Two parts that work against each other when strengthened, so the full set fails even though each part passed alone. | Designs and stories often break at the joints between good parts; name which gives way and where the line sits. |
+| **catch-all and gauge** | A catch-all ("other", a fallback, a wild-card bin) can absorb any failure unless paired with a gauge—a concrete sign that shows when it is swallowing a real job. | No gauge, no catch-all: otherwise the catch-all hides loose reasoning. |
+| **rivals and same at this level** | The strongest competing explanation, paired with a change that separates the two. | If no change on the list makes two rivals predict differently, report honestly that they are the same explanation at this grain—or ask a finer question as a new claim. |
+| **origin vs. tested tightness** | Where a part came from—*drawn from past cases*, *worked out from how the thing works*, or *stated without backing*—kept strictly separate from whether tests hold it in place. | Origin never earns a pass: a carefully reasoned part can still turn out loose or idle once tested, and a pattern from past cases can turn out tightly held. |
+| **conditional** | A part that holds only if a doubtful job (often one you added) or another unsettled part holds. | Name the exact job or part it depends on and what test would settle it. |
+| **idle vs. loose vs. free** | **Idle** means removable (even in groups) with no loss; **loose** means a near neighbour works just as well; **free** means loose and harmless (such as an arbitrary name, convention, or taste choice). | Free choices do not need fixing—just call them free instead of dressing them up as necessary. |
+| **scope (outside this test)** | Whether a part was tested here or explicitly kept fixed outside this test by the owner. | Exclusion is never evidence that a part does real work; mark it *left outside this test*. |
+| **relies on** | Whether a part leans on another explanation that was not tested here. | Name the outside explanation and its best rival so borrowed support is never confused with a tested pass. |
+| **surprise (adjusting settings vs. redesigning parts)** | Being caught out by a change the explanation was never prepared for. | Either adjust the settings of existing parts or redesign the underlying parts; if no setting adjustment fixes the failure, the fault is in the parts themselves. |
+| **what this test is not** | Not a truth-meter, not a probability score, not a measure of elegance, and not a ruling on pure taste. | Passing means a choice is tightly held by its jobs, not that it is true; pure taste stays outside the test unless a choice is claimed to do a specific job. |
 
 ## Traps
 
-- The source theory is formal and this skill is not. If the two seem to disagree, the source is the authority on what was meant; say so and check it.
-- Several source ideas are deliberately left out because they are not needed for this test: the physical module, capability, recursion and universality (Parts XII and XIII), and the definitions of newness and origin (Part X). Do not assume the skill covers them.
-- The source marks its own weak points (Part 0, "Where to attack this", and Part XV). The treatment of absences is one. Pass that caution on when it applies.
+- **Using jargon as a substitute for testing.** Calling a part "proven", "fundamental", or "worked out" never holds it in place—only Remove, Swap, Flip, and Poke do.
+- **Mixing up the fields.** Never report where a part came from (its origin), what it leans on, or whether it was excluded from scope as if that were a test result.
+- **Cutting both halves of Two Routes.** Always test removal in groups before declaring a part idle.
+- **Adding up results into a score.** One critical missing job outweighs ten harmless confirmations; report job by job, never by totals.

@@ -1,57 +1,67 @@
-# Stage 04: plot
+# Stage 04: Plot
 
-**Its one job:** decide what happens and in what order the audience finds it out: the chain of events from the breach to the settlement, the reveals, who tells it, and the genre's beats.
+**Its one job:** decide what happens and in what order the reader discovers it—the causal chain from breach to settlement, the sequence of reveals, who tells the story and who knows more in each scene, and how the genre's beats earn their keep.
 
-The rules every stage shares are in `stages/how-stages-work.md`, and are not repeated here.
+Shared single-agent stage rules (progressive loading, non-overwriting versions inside `projects/<slug>/`, staleness tracking, and opt-in checkpoints) live in [how-stages-work.md](../how-stages-work.md). Plain-language delivery standards live in [plain-language-guide.md](../plain-language-guide.md).
 
 ## Inputs
 
-| Layer | File | Which part | For |
-|---|---|---|---|
-| 4 | `stages/01-brief-and-premise/output/<project>/project-log.md` | all | where the run stands; which versions are current |
-| 4 | `stages/01-brief-and-premise/output/<project>/premise-vN.md` (highest N; in draft-in mode, omit if never built) | the premise card and the seven jobs | the spine |
-| 4 | `stages/02-characters/output/<project>/cast-vN.md` (highest N; in draft-in mode, omit if never built) | the cast sheet, the hero's change, the opponents, the moral line | who drives, who resists, the moral steps |
-| 4 | `stages/03-world-and-symbols/output/<project>/world-vN.md` (highest N; in draft-in mode, omit if never built) | the departures and stakes, the places, the symbols | where each turn happens, what things cost |
-| 4 | `stages/01-brief-and-premise/output/<project>/brief-vN.md` (highest N) | rules and avoid list; in draft-in mode, the voice and preservation record | limits |
-| 4 | `draft-vN` (draft-in mode only: in stage 07's output folder, or stage 06's for an action-only draft, including split files) | all, standing in for any missing earlier planning output | what the draft already establishes (`stages/how-stages-work.md`, section 2) |
-| 3 | `_config/writer.md` | questions 1, 2 and 14 | medium, length, spoiler-free mode |
-| 3 | `stages/how-stages-work.md` | all | the shared rules |
-| 3 (a record) | `stages/owner-edits.md` | rows for stage 04 | patterns in the writer's edits |
-| 3 | `stages/04-plot/references/plot-worksheet.md` | all | the order of work, the jobs table, the plan at two levels, the output's shape |
-| 3 | `sources/gap-theory-of-narrative.md` | in full the first time in a conversation (the plot skill's rule), then principles 2, 4, 6 and 7 and the five questions | the frame |
-| 3 | `sources/anticipation-theory.md` | in full before the suspense module's first full use (the plot skill's rule), then principles 1, 6 and 7 | suspense |
-| 3 | `.claude/skills/plot/SKILL.md` | "The procedure", Building, steps 1 to 8 | the method |
-| 3 | `.claude/skills/plot/references/structure-and-conflict.md` | sections 2 to 9 | the jobs, conflict, crisis and climax |
-| 3 | `.claude/skills/plot/references/reveals-and-withholding.md` | sections 1 to 7 | the reveals |
-| 3 | `.claude/skills/plot/references/telling-and-perspective.md` | sections 1 to 7 | the teller |
-| 3 | `.claude/skills/plot/references/suspense-and-fear.md` | sections 1, 6 and 7 | the four terms, knowledge positions, the ratchet |
-| 3 | `.claude/skills/plot/references/premise-and-theme.md` | sections 7 and 8 | when the meaning shows; the settlement and false endings |
-| 3 | `.claude/skills/genre/SKILL.md` | "The procedure", Building, steps 5 to 7 | beats, guarantees, twists |
-| 3 | `.claude/skills/genre/references/genres/<genre>.md` | sections 4, 6 and 9 | guarantees, beats, suspense and knowledge |
-| 3 | `.claude/skills/hard-to-vary/SKILL.md` | "The quick version" | testing a choice, lightly |
-| 3 | `.claude/skills/hard-to-vary/references/by-domain.md` | section 5 | the remove and swap tests for a story choice |
+Load only these files for Stage 04. Follow the craft guides and frozen owner theories as reference; work on the project workspace files inside `projects/<slug>/`.
+
+| Role | File | Which part | For |
+| --- | --- | --- | --- |
+| Project Workspace | `projects/<slug>/STATE.md` and `projects/<slug>/NOTES.md` | Active versions, pinned constraints, design-space axes, Subject & Domain Research, and active round notes | Where the run stands and what real-world constraints bind the plot |
+| Project Workspace | `projects/<slug>/request.md` and `projects/<slug>/artifacts/brief-vN.md` | Verbatim request, rules, avoid list, and (in `revise-draft`) Voice and Preservation Record | Hard limits on plot changes |
+| Project Workspace | `projects/<slug>/artifacts/premise-vN.md` (omit in `revise-draft` if not built) | Selected premise card and seven core jobs | The story spine |
+| Project Workspace | `projects/<slug>/artifacts/cast-vN.md` (omit in `revise-draft` if not built) | Cast sheet, hero change, opponents, and moral action arc | Who drives, who resists, and the moral steps to place as events |
+| Project Workspace | `projects/<slug>/artifacts/world-vN.md` (omit in `revise-draft` if not built) | Departures and stakes, places, and symbol web | Where each turn lands and what the world makes things cost |
+| Project Workspace | `projects/<slug>/artifacts/draft-vN.md` (or split parts, `revise-draft` / `craft-diagnosis` only) | All, standing in for any unbuilt earlier planning sheets | What the supplied draft already establishes ([how-stages-work.md](../how-stages-work.md) section 2) |
+| Workflow & Config | [_config/writer.md](../../_config/writer.md) | Preferences 1, 2, 3, 6, 8, 11, and 14 | Medium, length, genres, standing craft rules, run mode, plain English, spoiler-free mode |
+| Workflow & Config | [how-stages-work.md](../how-stages-work.md) and [plain-language-guide.md](../plain-language-guide.md) | All | Shared stage mechanics and plain-language explanations |
+| Edit Record | [owner-edits.md](../owner-edits.md) | Rows for Stage 04 | Recurring human-edit patterns on plotting |
+| Stage Worksheet | [plot-worksheet.md](references/plot-worksheet.md) | All | Order of work, jobs table, Campaign vs. Moves tool, and output structure |
+| Frozen Theory | [gap-theory-of-narrative.md](../../sources/gap-theory-of-narrative.md) | Full read once per conversation, then principles 2, 4, 6, and 7 and the five questions | Breach, scheduling, perspective, and settlement |
+| Frozen Theory | [anticipation-theory.md](../../sources/anticipation-theory.md) | Full read before suspense work's first full run, then principles 1, 6, and 7 | Suspense multiplication, who knows more in each scene, and the ratchet |
+| Craft Guide | [plot/SKILL.md](../../.claude/skills/plot/SKILL.md) | "The procedure", Building steps 1–8 | Core plotting method |
+| Craft Guide | [structure-and-conflict.md](../../.claude/skills/plot/references/structure-and-conflict.md) | Sections 2–9 | Core and extended jobs, conflict, crisis, climax, and resolution |
+| Craft Guide | [reveals-and-withholding.md](../../.claude/skills/plot/references/reveals-and-withholding.md) | Sections 1–7 | Reveals in sequence (logic, weight, pace) and fair withholding |
+| Craft Guide | [telling-and-perspective.md](../../.claude/skills/plot/references/telling-and-perspective.md) | Sections 1–7 | Choosing the narrator (teller) and managing point of view |
+| Craft Guide | [suspense-and-fear.md](../../.claude/skills/plot/references/suspense-and-fear.md) | Sections 1, 6, and 7 | The four terms of suspense, who knows more in each scene (reader ahead, alongside, or behind), and the ratchet |
+| Craft Guide | [premise-and-theme.md](../../.claude/skills/plot/references/premise-and-theme.md) | Sections 7 and 8 | When meaning shows; settlement and avoiding false endings |
+| Craft Guide | [genre/SKILL.md](../../.claude/skills/genre/SKILL.md) | "The procedure", Building steps 5–7 | Genre beats, guarantees, and twists |
+| Craft Guide | `.claude/skills/genre/references/genres/<genre>.md` | Sections 4, 6, and 9 | Guarantees, beats as jobs, suspense and knowledge timing |
+| Craft Guide | [hard-to-vary/SKILL.md](../../.claude/skills/hard-to-vary/SKILL.md) and [by-domain.md](../../.claude/skills/hard-to-vary/references/by-domain.md) | "The quick version" and section 5 | Light Remove, Swap, and Flip checks on load-bearing plot turns |
 
 ## Process
 
-1. **Read the project log, the premise, cast, world and brief,** and record any edits the writer made to them since they were handed over (`stages/how-stages-work.md`, section 8). In **draft-in mode**, follow `stages/how-stages-work.md`, section 2, reading `draft-vN` in place of any missing `premise-vN.md`, `cast-vN.md` or `world-vN.md` and updating only the plot layer the brief asks for.
-2. **Work through the worksheet's order** (section 1, steps 1 to 8).
-3. **Test each load-bearing choice** with `hard-to-vary` (plot skill, Building step 8).
-4. **Verify, then stop for review,** and add a project log entry.
+1. **Load current workspace state and upstream files.** Read `projects/<slug>/STATE.md`, `NOTES.md`, `request.md`, `artifacts/brief-vN.md`, `artifacts/premise-vN.md`, `artifacts/cast-vN.md`, and `artifacts/world-vN.md` (or `artifacts/draft-vN.md` in `revise-draft`, updating only the plot layer requested). If returning from an `interactive` pause where the writer edited an upstream file, run `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py diff-edits <slug>` first.
+2. **Work through the plot worksheet in order** ([plot-worksheet.md](references/plot-worksheet.md) section 1, steps 1–8): hold the plot to the premise, map normal and breach, build the jobs table, map Campaign vs. Moves for hero and main opponent, sequence the reveals, set the narrator and who knows more scene by scene, map the genre beats, and lock the settlement.
+3. **Stress-test every load-bearing turn with `hard-to-vary`** ([plot/SKILL.md](../../.claude/skills/plot/SKILL.md) Building step 8): verify that major turns, reveals, and opponent counter-moves genuinely change what happens next on the page rather than sitting loose.
+4. **Verify and update workspace tracking.** Complete `## Verify` inside `projects/<slug>/artifacts/plot-vN.md`, register `plot-vN.md` and its upstream dependencies in `projects/<slug>/STATE.md`, log key structural notes in `NOTES.md`, record major plot trade-offs using Contrastive Y-Statements in `DECISIONS.md`, and record reversible pacing/ordering assumptions in `OPEN_QUESTIONS.md`.
 
 ## Outputs
 
-In `stages/04-plot/output/<project>/`, each part with its marker (`[from: 04 step 2; plot-worksheet §3; structure-and-conflict §2]`):
-- `plot-vN.md`: the plot, in the order of the worksheet's section 4, with its handed-over copy.
+All files live strictly inside `projects/<slug>/` (never under `stages/`):
+
+- `projects/<slug>/artifacts/plot-vN.md` (non-overwriting `v1`, `v2`, …; strictly `< 100,000` bytes) structured per [plot-worksheet.md](references/plot-worksheet.md) section 4, plus `## Verify`. Keep internal craft notes and source references in `NOTES.md` and `DECISIONS.md` rather than inline bracket tags.
+- Workspace updates to `projects/<slug>/STATE.md`, `NOTES.md`, `DECISIONS.md`, and `OPEN_QUESTIONS.md`.
 
 ## Verify
 
-In `plot-vN.md` (in draft-in mode, follow `stages/how-stages-work.md`, section 2):
-- **Against the premise (stage 01):** the plot tracks the designing principle; the ending answers the story's question; the settlement matches the premise card's "change or settlement" line, or says what changed and why.
-- **Against the cast (stage 02):** every step of the moral line is an event in the jobs table; the main opponent is present in the final clash, not a stand-in (the Battle row's check in `structure-and-conflict.md`, section 2).
-- **Against the world (stage 03):** each turn happens in its planned place, and the stakes are the ones the world sets (Gap principle 2).
-- **The reveals:** logic, weight and pace (`reveals-and-withholding.md`, section 4), and fair withholding (section 7 there).
-- **Against the genre file:** each beat's job is done or knowingly done without; any guarantee broken is broken on purpose.
+Check and record inside `projects/<slug>/artifacts/plot-vN.md` (comparing against `draft-vN.md` and `brief-vN.md` in `revise-draft` when earlier sheets were not built):
 
-## Review stop
+- **Against Stage 01 (`premise-vN.md`):** The plot stays faithful to the designing principle; the ending answers the story's central question; the settlement matches the premise's "change or settlement" line (or clearly explains any deliberate evolution).
+- **Against Stage 02 (`cast-vN.md`):** Every step of the moral action arc lands as a concrete event in the jobs table (not a speech); the main opponent appears directly in the final clash rather than a stand-in ([structure-and-conflict.md](../../.claude/skills/plot/references/structure-and-conflict.md) section 2).
+- **Against Stage 03 (`world-vN.md`) & Case 06 (Standing normal vs. breach):** Each turn occurs in its planned place and pays the stakes set by the world (Gap principle 2). The inciting breach breaks *this* world's own established normal—and may even look welcome at first—while long-standing hardships remain part of the normal that defines what the breach costs.
+- **Reveals, knowledge timing & Cases 01 & 02 ([kept-cases/README.md](../../kept-cases/README.md)):**
+  - Reveals pass logic, weight, and pace checks ([reveals-and-withholding.md](../../.claude/skills/plot/references/reveals-and-withholding.md) section 4) and fair withholding (section 7).
+  - **Case 01 (Reader-ahead suspense):** A reveal shown only to the reader while characters remain unaware earns its place through what it does to reader anticipation and dread, even when no character changes a decision on the page.
+  - **Case 02 (Known-outcome openings):** Disclosing the ending or outcome early does not drain tension to zero; it shifts uncertainty from *whether* it happens to *how* and *why* it unfolds.
+- **Genre beats, mystery promises vs. safety guarantees & Cases 04 & 09:**
+  - Every genre beat's job is fulfilled or knowingly omitted with a reason.
+  - **Mystery promises (Gap theory)** and **safety guarantees (Anticipation theory)** are kept strictly distinct: every insistently pressed open question (mystery) is answered or dialed back into an intentional wonder, whereas breaking **one** unspoken genre safety guarantee convincingly early removes reader complacency and makes later danger feel real (without cheating)—while breaking protections repeatedly numbs care.
 
-The writer reads `plot-vN.md`, edits it in place or asks for a rerun. Stage 05 reads the highest-numbered `plot` file. With the cast and the world, this is most of what the season work called the plan; stage 08 can be run on it now, before any scene is listed.
+## Checkpoints & Handoff
+
+- **Unaided default (`Run Mode: unaided`):** Do not pause after Stage 04. Once `Verify` passes and `STATE.md` / `NOTES.md` are updated, advance directly to [Stage 05: Scene Weave](../05-scene-weave/CONTEXT.md) (or run an early clean-room blueprint check on `cast-vN.md` + `world-vN.md` + `plot-vN.md` in [Stage 08: Critique](../08-critique/CONTEXT.md) when testing a multi-chapter plan before listing scenes).
+- **Interactive opt-in (`Run Mode: interactive`):** If the writer requested step-by-step checkpoints, pause after writing `plot-vN.md`, summarize the main plot structure, reveal timing, and trade-offs in plain English (respecting `Spoiler Free: true` if active), and log any post-handover edits via `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py diff-edits <slug>` before advancing.

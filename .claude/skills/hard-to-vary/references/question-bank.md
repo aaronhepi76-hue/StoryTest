@@ -109,7 +109,7 @@ These freeze the question and set out the jobs, parts and change list.
 ## 4. Where the parts came from
 
 - "Was this detail put here because a test forced it, because thinking about the thing itself forced it, or because someone said so?"
-- For anything fitted to past cases: "What kinds of change has it never met? Could the same tuning have produced a different rule that fits the same past and says something different about those? If so, those are open. If not, what fixes them there?"
+- For anything drawn from past cases: "What kinds of change has it never met? Could the same tuning have produced a different rule that fits the same past and says something different about those? If so, those are open. If not, what fixes them there?"
 - After a surprise: "Can re-tuning what we have ever fix this, or is a part missing?"
 
 ---
@@ -126,7 +126,7 @@ These freeze the question and set out the jobs, parts and change list.
 | "It's complicated. Lots of factors." | "Take them one at a time. Which, if removed alone, changes the result? Which only in a group?" |
 | "It was just luck." | "What pattern would luck *not* produce? Do we see it?" |
 | "It's the culture / the algorithm / the market." | "What would be different, and where would we see it, if it weren't?" |
-| "You can't test that." | "Then what *can* we change that bears on it? If nothing, that part is a label for now." |
+| "You can't test that." | "Then what *can* we change that tests it? If nothing, that part is a label for now." |
 | "I meant something narrower." | "Fine. Let's write that down as the claim now, and note that it changed." |
 | "But it's obviously true." | "It may be. What holds it in place?" |
 | A new part appears mid-answer | "What else does that part have to account for?" |
@@ -141,7 +141,7 @@ Before giving an explanation of your own where it matters, run the quick version
 2. **Swap my most vivid detail.** If the explanation works as well without it, it is colour. Either cut it or mark it as a guess.
 3. **Flip the outcome.** If I would have sounded just as sure explaining the opposite, I have a story, not an explanation.
 4. **Where did each job come from?** If I wrote the jobs and then the parts that do them, the fit proves nothing. Mark my own jobs as added.
-5. **Where did each part come from?** Something I worked out from the thing itself, a pattern I am matching from many past cases, or something I am just asserting? Fluent pattern-matching is the fitted kind: reliable where such cases are common; elsewhere, held only where I can name what fixes it.
+5. **Where did each part come from?** Something I worked out from how the thing works, a pattern I am matching from many past cases, or something I am stating without backing? Fluent pattern-matching comes from past cases, not from testing this situation: reliable where such cases are common; elsewhere, held only where I can name what fixes it.
 6. **Mark it.** In the answer, separate what is held in place (and by what) from what is loose ("any of several would fit here") and what is unknown ("this would settle it").
 
 Do this quietly. The reader needs the marked-up answer, not a tour of the method.
@@ -150,10 +150,10 @@ Do this quietly. The reader needs the marked-up answer, not a tour of the method
 
 ## 7. When to stop
 
-Stop when every part that is in scope has one of six status marks:
+Stop when every part that is in scope has one of six test results:
 
 - **Held** - and you can say by which job or change.
-- **Held if** - it is held only by a job that is itself in doubt, often one you added, or only by a part marked loose, idle or unknown. Name it and what would settle it.
+- **Conditional** - it holds only if a job that is itself in doubt (often one you added) or an unsettled part (loose, idle or unknown) holds. Name it and what would settle it.
 - **Two routes** - either of two parts does the job. Name both.
 - **Loose** - and you can say what could replace it.
 - **Idle** - it can be removed with no loss.
@@ -161,11 +161,11 @@ Stop when every part that is in scope has one of six status marks:
 
 Then record three separate fields for every part:
 
-- **Scope** - *in test*, or *owner-fixed/outside the test*. An owner-fixed part gets *status: not assessed* until it is brought into scope.
-- **Dependency** - *none named*, or *borrowed from* another explanation. Name that explanation; borrowing says where the support lies, not what this test found about the part.
-- **Provenance** - *fitted*, *built* or *asserted*.
+- **Scope** - *in test*, or *kept fixed outside this test*. A part the owner keeps fixed is marked *outside this test* until it is brought into scope.
+- **Relies on** - *none named*, or *leans on* another explanation. Name that explanation; noting a reliance says where the support lies, not what this test found about the part.
+- **Origin** - *drawn from past cases*, *worked out from how the thing works*, or *stated without backing*. (Origin never counts as tested tightness.)
 
-If an in-scope part will not take any of the six status marks, the question is probably not frozen yet, or the settling test has not been identified. Go back to the opening questions.
+If an in-scope part will not take any of the six test results, the question is probably not frozen yet, or the settling test has not been identified. Go back to the opening questions.
 
 ---
 

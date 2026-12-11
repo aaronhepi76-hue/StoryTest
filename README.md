@@ -1,120 +1,108 @@
-# StoryTest: a story workshop
+# StoryTest: A Single-Agent Story Workshop
 
-A set of Claude Code skills for building and testing stories. They are grounded in four theories of narrative written by the repository owner, sharpened by a test for whether a choice is doing real work ("hard to vary"), and filled in with ideas from four craft books, used in the workshop's own words. The workshop also corrects its own errors as it goes: **error correction is the process, and hard to vary is the metric** it uses to judge each step.
+StoryTest is a structured creative writing workshop built for one AI assistant working end to end on your behalf. Give it a story idea, a rough draft, a craft question, or two competing versions of a scene, and it will work **unaided** inside an isolated folder under `projects/`, keep clear working notes as it goes, critique its own drafts across multiple clean reading passes, and hand you **plain-language proposals** that explain not only *what* works, but *why this choice beats the alternatives* and *what you give up* with each path.
 
-Making a whole story runs through nine numbered **stages** (`stages/`), laid out after the paper *Interpretable Context Methodology* (Van Clief and McDermott, registered in `sources/README.md`): one agent works through the stages in order, each stage's `CONTEXT.md` says exactly which files it reads, what it does and what it writes, and after every stage the run stops so the writer can read and edit what it made. `CONTEXT.md` at the top routes every request, to a stage or to a skill.
+Everything is grounded in four narrative theories written by the repository owner ([sources/](sources/README.md)), supplemented with practical craft guidance in the workshop's own words (`.claude/skills/`), and organized along the step-by-step folder workflow described in *Interpretable Context Methodology* (see [docs/research-foundations.md](docs/research-foundations.md)).
 
-## Making a story, stage by stage
+## Four Ways to Use StoryTest
 
-A worked example. A writer asks for a thriller about a lock-keeper who finds a body in the canal.
-1. **Stage 01** says the request back, writes a brief, and has three rival premises written apart and read by critics who wrote none of them. The writer chooses one, and edits the premise file before anything else runs.
-2. **Stages 02 to 05** build the cast, the world and its symbols, the plot and the scene list, each reading the earlier stages' files and the craft skills its contract names, and each stopping for the writer. Every part of every file carries a short marker naming the step and the reference that produced it.
-3. **Stage 08** runs critics on the plan, each hunting one kind of problem; **stage 09** answers every finding in a revision log and writes the next version, keeping every earlier one. A finding whose marker points at a stage's own contract goes to the `error-correction` skill, so the stage improves as well as the story.
-4. **Stages 06 and 07** draft the scenes as action, then write the talk; stages 08 and 09 run again on the draft.
-5. If the writer keeps making the same kind of edit to one stage's output, run after run, the edit record (`stages/owner-edits.md`) shows it, and a change to that stage's contract is proposed.
+Every project starts in one of four operating modes defined in [WORKFLOW.md](WORKFLOW.md) and routed by [CONTEXT.md](CONTEXT.md):
 
-| Stage | Its one job |
-|---|---|
-| `stages/01-brief-and-premise/` | the brief, rival premises, the choice |
-| `stages/02-characters/` | the cast, the hero's change, the moral argument, the care plan |
-| `stages/03-world-and-symbols/` | the world grown from the story, and its symbols |
-| `stages/04-plot/` | structure, reveals, the teller, the genre's beats |
-| `stages/05-scene-weave/` | the ordered list of scenes or episodes: the plan |
-| `stages/06-scenes/` | each scene drafted as action |
-| `stages/07-dialogue/` | the talk |
-| `stages/08-critique/` | independent critics, one kind of problem each |
-| `stages/09-revision/` | every finding answered, the next version, the log |
+1. **Start a new story (`new-story`):** Turn a premise, theme, or brief into a researched story blueprint or full draft, complete with at least three genuinely distinct structural proposals compared side by side.
+2. **Revise an existing draft (`revise-draft`):** Protect your voice and sacred lines while exploring at least three distinct revision strategies, applying exact verified edits (`apply_exact_edits.py`), and keeping every earlier version untouched.
+3. **Diagnose a craft problem (`craft-diagnosis`):** Audit a scene, character, or full manuscript ("the ending feels flat", "my antagonist feels thin") with concrete page-level causes and rival fix options.
+4. **Compare two versions (`compare-drafts`):** Weigh two drafts or endings on their own merits—strictly order-neutrally when it is unknown which version came first—showing which story aim each version wins under and how a hybrid could combine their strengths.
 
-The rules all stages share are in `stages/how-stages-work.md`.
+By default, the assistant runs **unaided** from start to finish and hands you a complete, verified package. Whenever you prefer to steer step by step, opt into **`interactive`** mode. Whenever you have not read a draft yet and want to experience the story fresh, opt into **`spoiler-free`** mode (as preserved on [projects/unseen-orchard/README.md](projects/unseen-orchard/README.md)), which keeps progress reports free of plot reveals and quoted lines.
 
-## How the pieces fit
+## How a Run Works (What You Get in `projects/<slug>/`)
 
-A worked example first. Suppose a writer asks: *"My villain feels flat. Why?"*
+Suppose you ask for a suspense story about a canal lock-keeper who discovers something unexpected at dawn:
 
-1. The **`character`** skill takes the question. Its frame is the owner's **Bond theory**: audiences care about a character because of the relationship the story builds (time together, access to the mind, understanding the want, fearing the loss), and for a villain, indifference is the enemy, not dislike.
-2. It checks the villain against the theory's ten levers, and uses the book-derived module on building a cast (from Egri and Truby, in own words) to test whether the villain is a person or a function.
-3. Each suggested fix is tested with the **`hard-to-vary`** skill: if the villain's backstory could be swapped for any other and nothing in the story changed, that backstory is doing no work.
-4. If the fix is in how the villain talks, the **`dialogue`** skill takes over. If it is in when the audience learns what the villain wants, the **`plot`** skill does.
-5. Before replying, the skill checks its own notes: would each fit any story, would it be as sure of the opposite, and what does each fix give up or put at risk?
-
-And if the workshop itself gets something wrong, say a rule in the character skill misreads the Bond theory, the **`error-correction`** skill takes it:
-1. The sign is turned into a criticism (what is wrong, on what grounds) and measured with hard to vary.
-2. It asks where the error got through, and changes that stage as well as the file.
-3. The change must show what it fixed, what still works (the kept cases, rerun) and what it lost.
-4. The commit gate will not accept the change without a review receipt that names an agent that did not make it and carries its report (the gate cannot tell whether that agent really ran, so this part is on trust, with a trace). The correction is recorded in `27 Corrections.md`.
+1. **Pin & research.** The assistant initializes `projects/<slug>/`, pins your exact request in `request.md` and `NOTES.md`, logs reversible defaults from [_config/writer.md](_config/writer.md) in `OPEN_QUESTIONS.md`, and records concrete real-world subject research in `NOTES.md` so the setting feels lived-in without heavy explanation.
+2. **Map distinct proposals.** Before drafting, it locks two or three independent creative axes and develops at least **three distinct proposals** in `PROPOSALS.md`, compared side by side against a baseline across reader-experience criteria, with concrete samples and honest trade-offs. Major creative choices are also recorded in `DECISIONS.md` with what was chosen, what was rejected and why, and what cost remains.
+3. **Iterate through clean-room passes.** Across two to three rounds (never overwriting earlier versions in `artifacts/`), the assistant strips internal drafting notes with `workflow_tool.py clean-view` and reviews the clean prose from four angles: *Goal Check*, *Cold First-Time Reader*, *Craft & Counterfactual* (testing what breaks if a choice is removed, swapped, or flipped), and *Plain-Language & Contrastive-Why*. On the closing round, the Final-Round Stopping Rule restricts edits strictly to newly introduced contradictions or mechanical slips.
+4. **Deliver clear, verified files.** Before handing the folder back, automated checks verify cold-resume state, multi-proposal distinctness, zero insider jargon, and clean deliverables in `projects/<slug>/deliverables/` alongside an executive overview in `SUMMARY.md`.
 
 ```mermaid
 flowchart LR
-  F["foundations/<br/>Fable Semantics"] --> H["hard-to-vary skill"]
-  subgraph T["sources/ (owner theories, frozen)"]
-    IW["Implied World"] --> G["Gap"] --> A["Anticipation"] --> B["Bond"]
-  end
-  BK["Four craft books<br/>(registered, never stored)"] -.->|own words| C
-  IW --> SW["story-world"]
-  G --> P["plot"]
-  A --> P
-  B --> CH["character"]
-  T --> DI["dialogue"]
-  T --> GE["genre"]
-  subgraph C["craft skills"]
-    SW
-    P
-    CH
-    DI
-    GE
-  end
-  H -->|tests every choice| C
-  AS["add-source skill"] -->|the only way in| T
-  AS --> BK
-  EC["error-correction skill<br/>(the process)"] -->|uses as its metric| H
-  EC -->|corrects| C
-  EC -->|corrects| AS
-  G2["commit gate, hooks,<br/>checks, kept cases"] --> EC
+  REQ["Your Request<br/>(+ optional draft)"] --> ROUTE["CONTEXT.md &amp; WORKFLOW.md<br/>(4 operating modes)"]
+  CFG["_config/writer.md<br/>(unaided defaults)"] -.-> ROUTE
+  ROUTE --> STAGES["stages/01-07<br/>Brief, Cast, World,<br/>Plot, Weave, Draft"]
+  TH["sources/ (4 frozen theories)<br/>&amp; .claude/skills/"] -.-> STAGES
+  TH -.-> CRIT
+  STAGES --> CRIT["stage 08 Clean-Room Critique<br/>(4 sequential reading angles)"]
+  ROUTE -.->|draft-in or compare| CRIT
+  CRIT --> REV["stage 09 Surgical Revision<br/>(exact verified edits)"]
+  REV -.->|"2-3 rounds (Stopping Rule)"| CRIT
+  REV --> OUT["projects/&lt;slug&gt;/<br/>SUMMARY.md, PROPOSALS.md,<br/>DECISIONS.md, deliverables/"]
 ```
 
-## What is where
+## Quick Start Commands
 
-| Place | What it holds | Changes? |
-|---|---|---|
-| `CONTEXT.md` | Where each request goes: to a stage, or to a skill | Changed through the error-correction skill, like a skill (see question S15) |
-| `stages/` | The nine stages for making a story: each with its contract (`CONTEXT.md`), its `references/` (craft from the books that the skills lack, in the workshop's own words) and its `output/` (each project's work, one folder per project); the rules they share (`how-stages-work.md`); the record of the writer's edits (`owner-edits.md`) | Contracts, references and the shared rules: through the error-correction skill, like a skill (see question S15). Outputs: each run's own; never overwritten |
-| `_config/` | The writer's standing preferences (`writer.md`) and the questions that set them (`questionnaire.md`) | Changed by the writer at any time |
-| `foundations/claude-fable-semantics.md` | The owner's formal theory of explanation | Frozen |
-| `sources/*.md` (apart from `README.md`) | The owner's four theories of narrative | Frozen; revisions are added as new files |
-| `sources/README.md` | The register of every source, including the books | Updated as sources arrive |
-| `sources/raw/` | Local copies of books while they are read | Never committed (git ignores it) |
-| `.claude/skills/hard-to-vary/` | Tests whether an explanation or a creative choice is doing real work | Brought into line when the foundation is revised |
-| `.claude/skills/add-source/` | How a new source comes in, plus the ebook converter, the copying check and the map check | Improved freely |
-| `.claude/skills/error-correction/` | The process for finding and removing the workshop's own errors: the loop, the record, reviews and briefs, the rule card and rival form, the term sheet, and the machine checks (`scripts/`) | Improved through its own process |
-| `.claude/skills/story-world/` | Building and diagnosing a fictional world | Improved freely; never contradicts its theory |
-| `.claude/skills/plot/` | What happens, in what order, what the audience knows when; suspense; theme | Same |
-| `.claude/skills/character/` | Making an audience care; heroes, opponents, casts, change | Same |
-| `.claude/skills/dialogue/` | Writing and fixing talk: what each line does, subtext, voice | Same |
-| `.claude/skills/genre/` | What a genre promises and how to meet or twist it; one file per genre | Same |
-| `CLAUDE.md` | The working rules every agent reads first, and a table of what enforces each | Changed with a review, like a skill |
-| `StoryTest - project story.md` | The project's goal, state, word list and numbered log | Added to, never rewritten (a check enforces it) |
-| `22 Questions - meanings only you can settle.md` | Places where the theories can be read more than one way, and other points only the owner can settle; each numbered, with a status | Answered by the owner; the skills then follow |
-| `26 Test - The Catch - two versions.md` | The first real test: the owner's screenplay in two versions, with a dated correction and the checks run on its notes | Corrected by dated notes, never silently |
-| `27 Corrections.md` | Every error found in the workshop: the kinds, and what catches each now; each correction, open or closed; and the errors from before it existed | Added to; a correction's status changes when it closes |
-| `37 Record - the revision rounds of The Long Places and Seconds.md` | What the revision rounds of two stories, made on branch `claude/story-questioning-theme-ehokf0`, left behind, in short: the rounds, the critics as the checkers judged them, the audience tests, the errors and the cost, with the checks run on it | Corrected by dated notes, never silently |
-| `38 Findings - what the revision rounds say about the process.md` | Six proposed changes to stages 08 and 09, each with the error it catches, the data that shows it, and its mark; none made yet | Same |
-| `iteration-data/` | The data behind files 37 and 38: tables of the findings the checkers weighed, the rounds, the workflow runs, the calls to the outside models, the audience scores and the errors, and the script that makes the findings, runs and model-calls tables from their sources (once the session that ran the stories has ended, the findings table alone) | Added to; a table's rows are corrected only with a note in the log |
-| `kept-cases/` | Eleven short story problems with what a good answer must and must not do, and the record of every run | Cases never changed to make a skill pass; runs added, never replaced |
-| `.claude/agents/` | Four reviewers that read and report: theory-checker, use-tester, copy-checker, case-grader. All are told never to edit; case-grader cannot, and the other three can run commands, so for them it is on trust | Changed with a review |
-| `.claude/reviews/` | Review receipts: one per reviewed change, named by the change's fingerprint; `kept/` holds reviewers' reports and other working records kept word for word | Added to |
-| `.claude/settings.json`, `.claude/hooks/` | Hooks Claude Code runs by itself: refuse edits to frozen files; at session start, switch on the commit gate and look again at the commits since the last one it approved; refuse the usual ways round the gate; and remind the agent of the claim check after each commit | Changed with a full review, in a commit of its own; the checks' own test reruns |
-| `.githooks/` | The commit gate: before every commit and merge commit, git runs the checks of the last commit the gate approved (found by walking back along the main line) on exactly what is being committed, compared with that commit, asks for the review receipt, and looks again at the commits since then; `prepare-commit-msg` stamps each commit it passes | Same |
-| `.gitattributes` | Tells git never to change the frozen files' line endings, so their fingerprints are the same on every machine | Same |
+All workflow automation runs through [scripts/workflow_tool.py](scripts/workflow_tool.py) using standard Python (`PYTHONDONTWRITEBYTECODE=1 python3 -B` keeps the working tree clean of bytecode caches):
 
-**Not in this repository:** `story-critique`, a separate skill in the owner's own Claude account for full critiques of a whole work. The craft skills name it as the lead for whole-work critiques when it is available, and consult each other for focused questions. Without it, the craft skills still work; a whole-work critique then runs through them one area at a time.
+```bash
+# 1. Start a new isolated project workspace
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py init canal-dawn \
+  --mode new-story --request "A canal lock-keeper finds a sealed brass cylinder at dawn."
 
-## The rules
+# 2. Inspect current stage, artifact versions, and staleness
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py status canal-dawn
 
-- **The owner's theories come first.** A craft book adds detail. Where it disagrees with a theory, the skill follows the theory and records the book's view as a rival.
-- **Frozen sources stay frozen.** Improve the skills, never the sources.
-- **No copyrighted text in the repository.** Books are read locally from `sources/raw/`, used in own words, and checked with `overlap_check.py` before anything is committed.
-- **Every module is reachable.** Each skill has a "Where to look, and when" table; a file without a row there is removed or given one.
-- **Nobody grades their own work.** A change to what the workshop says needs a review by an agent that did not make it, and the commit gate asks for its receipt.
-- **Not run is never passed.** A check that could not run says so.
+# 3. Strip internal drafting markers before critique or human reading
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py clean-view \
+  projects/canal-dawn/artifacts/draft-v1.md --output projects/canal-dawn/critiques/clean-round-1.md
 
-**Switching on the commit gate by hand.** Claude Code sessions switch it on by themselves. In any other copy of the repository, run `git config core.hooksPath .githooks` once in the repository folder. It needs `python3`. A commit made where the gate is off (or on GitHub) carries no stamp. When it reaches a copy where the gate is on, whatever it got wrong in the files stops the next commit until it is put right (apart from a check it loosened, which is judged only by the planted-fault test and its late review), and it needs a review receipt if it changed a reviewed file. The gate stops most honest mistakes and shortcuts; those it is known not to stop, honest routes included, are listed in the error-correction skill's references/checks-and-cases.md, section 2, "What the gate cannot do". It cannot stop an agent set on getting round it, since it is made of files in this repository (question S10).
+# 4. Check human-facing files for clear everyday language
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py check-jargon projects/canal-dawn
+
+# 5. Validate all deliverable gates before handover
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py validate-deliverable canal-dawn
+
+# 6. Check repository health (frozen theories, size ceiling, links, single-agent rules)
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py check-repo --root .
+```
+
+## The Nine Story Stages
+
+| Stage | Its Job |
+| --- | --- |
+| [stages/01-brief-and-premise/CONTEXT.md](stages/01-brief-and-premise/CONTEXT.md) | Pin the request, voice/preservation rules, working assumptions, subject research, and orthogonal axes |
+| [stages/02-characters/CONTEXT.md](stages/02-characters/CONTEXT.md) | Build the cast, character agency, emotional bonds, opponent weight, and moral argument |
+| [stages/03-world-and-symbols/CONTEXT.md](stages/03-world-and-symbols/CONTEXT.md) | Grow implied world details from subject research and organic story symbols |
+| [stages/04-plot/CONTEXT.md](stages/04-plot/CONTEXT.md) | Shape structure, reveals, what the reader learns when, and genre promises |
+| [stages/05-scene-weave/CONTEXT.md](stages/05-scene-weave/CONTEXT.md) | Order scenes or episodes for rising tension and earned payoffs |
+| [stages/06-scenes/CONTEXT.md](stages/06-scenes/CONTEXT.md) | Draft each scene in vivid on-the-page action |
+| [stages/07-dialogue/CONTEXT.md](stages/07-dialogue/CONTEXT.md) | Sharpen spoken voice, subtext, and line-by-line turns |
+| [stages/08-critique/CONTEXT.md](stages/08-critique/CONTEXT.md) | Run clean-room critique across all four reading angles |
+| [stages/09-revision/CONTEXT.md](stages/09-revision/CONTEXT.md) | Apply exact verified edits, log changes, and produce clean reader deliverables |
+
+Shared stage rules live in [stages/how-stages-work.md](stages/how-stages-work.md), and the plain-language standard lives in [stages/plain-language-guide.md](stages/plain-language-guide.md).
+
+## Repository Map
+
+| Place | What It Holds |
+| --- | --- |
+| [CLAUDE.md](CLAUDE.md) | Compact single-agent charter read at the start of every session |
+| [WORKFLOW.md](WORKFLOW.md) | Master autonomous workflow: 4 modes, workspace layout, clean-room loop, and CLI commands |
+| [CONTEXT.md](CONTEXT.md) | Fast request router connecting user requests to modes, stages, and craft skills |
+| [_config/writer.md](_config/writer.md), [_config/questionnaire.md](_config/questionnaire.md) | Non-blocking standing writer defaults (`unaided` by default; `interactive` and `spoiler-free` opt-in) |
+| [stages/](stages/how-stages-work.md) | Shared stage rules, [plain-language-guide.md](stages/plain-language-guide.md), [owner-edits.md](stages/owner-edits.md), nine stage contracts (`01`–`09`), and [apply_exact_edits.py](stages/09-revision/scripts/apply_exact_edits.py) |
+| `templates/` | Reusable templates for `STATE.md`, `NOTES.md`, `PROPOSALS.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`, and `SUMMARY.md` |
+| [scripts/workflow_tool.py](scripts/workflow_tool.py) | Single-agent CLI helper (`init`, `status`, `clean-view`, `check-jargon`, `validate-deliverable`, `diff-edits`, `check-repo`) plus unit tests ([scripts/test_workflow_tool.py](scripts/test_workflow_tool.py)) |
+| [docs/research-foundations.md](docs/research-foundations.md) | Research grounding for progressive loading, orthogonal proposals, clean-room critique, side-by-side comparison, and plain-language causal bridging |
+| [sources/](sources/README.md) | The owner's four frozen narrative theories (`implied-world-theory.md`, `gap-theory-of-narrative.md`, `anticipation-theory.md`, `bond-theory.md`) and source register |
+| `.claude/skills/` | Craft skills (`character`, `dialogue`, `genre`, `plot`, `story-world`, `hard-to-vary`) plus maintenance skills (`add-source`, `error-correction`) |
+| `.claude/settings.json`, `.claude/hooks/protect_frozen_files.py` | Automatic file protection that blocks accidental edits to the four frozen owner theories |
+| [kept-cases/README.md](kept-cases/README.md) | Eleven benchmark craft cases ensuring revisions and critiques preserve core story instincts |
+| [projects/](projects/) | Isolated story workspaces, including the archived [unseen-orchard](projects/unseen-orchard/README.md) run |
+| `tests/` | Automated end-to-end verification suite (`tests/README.md`, `tests/run_e2e.py`) |
+
+## Core Working Rules
+
+- **The owner's four theories come first and stay frozen.** Never edit the four theory files in `sources/`; `.claude/hooks/protect_frozen_files.py` and `workflow_tool.py check-repo` protect their exact byte-for-byte integrity. Craft books add practical detail in the workshop's own words, and any disagreement is noted openly.
+- **Strict copyright and size hygiene.** Never store copyrighted ebooks or PDFs in the repository—keep local reading copies outside version control as documented in [sources/README.md](sources/README.md). New source summaries pass through `.claude/skills/add-source/SKILL.md` and `overlap_check.py`. Every text file stays strictly under `100,000` bytes.
+- **Plain everyday English with honest trade-offs.** Every human-facing note traces concrete cause and effect (*on the page -> in the reader's mind -> downstream payoff*), explains why rejected options were not chosen, and names what each choice gives up.
+- **Fair craft judgment.** If a scene already works cleanly, say so plainly—never invent stock complaints. When comparing two drafts whose chronological order is unknown, keep the comparison strictly order-neutral.
+- **Not run is never passed.** Every verification claim points to the exact command run and its actual output; anything unchecked is disclosed plainly.

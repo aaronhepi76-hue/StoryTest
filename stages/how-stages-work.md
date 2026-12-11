@@ -1,138 +1,208 @@
-# How the stages work
+# How the Stages Work
 
-*Sources: Van Clief and McDermott, the Interpretable Context Methodology paper (registered in `sources/README.md`), in the workshop's own words; the workshop's own error-correction practice (`.claude/skills/error-correction/SKILL.md`); and the Fourth Direction season project's practice (brief, rival pitches, a plan, rounds of critique, revision logs, every version kept), as recorded on branch `claude/story-questioning-theme-ehokf0`. Every stage contract points here for the rules they all share, so each rule has one home. Every stage loads this whole file.*
+Every stage playbook in StoryTest shares the operational rules below so each rule has one clear home. This guide implements the single-agent workflow defined in [WORKFLOW.md](../WORKFLOW.md), grounded in [docs/research-foundations.md](../docs/research-foundations.md), delivered in everyday prose per [plain-language-guide.md](plain-language-guide.md), and enforced by [scripts/workflow_tool.py](../scripts/workflow_tool.py).
 
-Contents: 1 The five layers. 2 A run. 3 Review stops. 4 Versions and the handed-over copy. 5 Markers. 6 Verify. 7 Stale outputs. 8 Your edits, and when they should change a stage. 9 Helper agents. 10 What never goes in an output. 11 The project log, and the workshop's own records. 12 How the season work maps onto the stages.
+Contents: 1 Progressive context tiers. 2 Operating modes, run cycle, and ambiguity recovery. 3 Run controls: unaided default, interactive, and spoiler-free modes. 4 Non-overwriting versions, staleness, and file size ceiling. 5 Single-agent clean-room critique, revision, and convergence. 6 Internal verification vs. clean deliverables. 7 Tracking human edits. 8 Hard prohibitions. 9 Workspace files, stage output map, and automated CLI tooling.
 
-## 1. The five layers
+---
 
-The paper's central idea: one agent can do a long piece of work well if, at each step, it reads only the files that step needs, in a set order. The folders decide what it reads. Five layers, from the most general to the most particular:
+## 1. Progressive Context Tiers
 
-| Layer | What it holds | Where it lives here | Same for every run? |
-|---|---|---|---|
-| 0 | what this repository is, and where to look next | `CLAUDE.md` | yes |
-| 1 | which stage or skill takes a request | `CONTEXT.md` at the top of the repository | yes |
-| 2 | one stage's job: what it reads, does, writes and checks | each stage's `CONTEXT.md` (its *contract*) | yes |
-| 3 | the rules and craft to follow | the owner's theories in `sources/`, the skills in `.claude/skills/`, each stage's `references/`, this file, and the writer's settings in `_config/` | yes, apart from `_config/`, which the writer changes whenever they like; everything else changes only through the workshop's own process |
-| 4 | this run's own material | each stage's `output/<project>/` | no: every run makes its own |
+A single assistant produces stronger long-form story work when each step loads only the files that step actually needs, in a predictable order from general to project-specific:
 
-Layer 3 is followed; Layer 4 is worked on. Keeping them in separate folders tells the agent which is which. (The paper's names for the two are *the factory* and *the product*: what is prepared once and used again, and what each run makes new.) One file sits between them: `stages/owner-edits.md` gains rows every run and is read as a record, as data about the writer's edits, not as a rule.
+| Tier | Role | Where It Lives | Same for Every Run? |
+| --- | --- | --- | --- |
+| 1 | Entry charter and non-negotiable guardrails | [CLAUDE.md](../CLAUDE.md) | Yes |
+| 2 | Request router and operational state machine | [CONTEXT.md](../CONTEXT.md), [WORKFLOW.md](../WORKFLOW.md) | Yes |
+| 3 | Shared stage rules, plain-language guide, standing preferences, and stage playbooks | `stages/how-stages-work.md`, [plain-language-guide.md](plain-language-guide.md), [_config/writer.md](../_config/writer.md), and `stages/01`–`09` | Yes (except [_config/writer.md](../_config/writer.md), which the writer may edit anytime) |
+| 4 | Craft guides and frozen owner theories | `.claude/skills/` and [sources/README.md](../sources/README.md) (`sources/*.md`) | Yes — read-only during a story run |
+| 5 | Isolated per-story project workspace | `projects/<slug>/` | No — every story gets its own folder |
 
-**One exception to reading only what a stage lists.** Several skills ask for passages of the owner theories to be read in full once per conversation before a first full run (for example `.claude/skills/plot/SKILL.md` and `.claude/skills/genre/SKILL.md`, "Built on"). That rule wins over the paper's scoping: a stage that uses such a skill reads those passages in full the first time in a conversation, then only the passages its Inputs table names.
+Tiers 1 through 4 are the reusable craft workshop; Tier 5 (`projects/<slug>/`) holds the active story's notes, drafts, critiques, and deliverables. Never write project files inside `stages/` or any stage subfolder. One cross-run ledger bridges the two: [owner-edits.md](owner-edits.md) logs post-handover human edits as observational data so recurring adjustments can improve a stage playbook over time.
 
-**A second exception: a reference that points into a book.** Some references say to use a list or a method from a craft book rather than restate it. The books are local copies in `sources/raw/`, which git ignores, so they are present in some sessions only. If the book is present, read the passage the reference names, as an input beyond the Inputs table, and never copy from it into an output (section 10). If it is absent, work from the reference's own description and the skills it names, and write "book not present" in the Verify section; that is not a pass.
+**Reading scope and one legitimate exception.** Each stage's `## Inputs` table names the exact craft guides and theory passages to load. The sole exception is the once-per-conversation full-read rule for the four frozen owner theories in `sources/` ([implied-world-theory.md](../sources/implied-world-theory.md), [gap-theory-of-narrative.md](../sources/gap-theory-of-narrative.md), [anticipation-theory.md](../sources/anticipation-theory.md), and [bond-theory.md](../sources/bond-theory.md)) when a craft skill asks for a full first reading before later selective checks. All stage worksheets and craft skills are 100% self-contained in the workshop's own plain words—no local reference books are ever required to run or verify a stage.
 
-## 2. A run
+---
 
-A *run* is one project going through the stages: a film, a novel, a season, a short story. Give it a short name in lower case with hyphens (`fourth-direction`). Each stage writes into its own `output/<project>/` folder, so several projects can run side by side without mixing.
+## 2. Operating Modes, Run Cycle, and Ambiguity Recovery
 
-For each stage, the agent:
-1. reads the project log (section 11), to see where the run stands and which versions are current, then that stage's `CONTEXT.md`;
-2. loads exactly the files and sections its Inputs table names, and no others, apart from the two exceptions in section 1;
-3. compares each earlier output it reads with the copy that was handed over, and records any edits the writer made (section 8); a handed-over copy counts as part of the input the contract names, so it may be read even where the Inputs table does not list it;
-4. works through its Process, in order;
-5. writes its Outputs, with markers (section 5) and the Verify sections its contract names (section 6);
-6. stops for review (section 3), and adds an entry to the project log.
+A *run* is one story project moving through its active stages inside `projects/<slug>/`, initialized with a lowercase hyphenated slug (for example, `harbor-watch`) via `scripts/workflow_tool.py init`. StoryTest supports four operating modes (detailed in [WORKFLOW.md](../WORKFLOW.md#2-four-operating-modes)):
 
-The numbers give the usual order. The critique and revision stages (08 and 09) can be pointed at the output of any earlier stage, and usually are: the season project ran critique rounds on its plan, long before any episode existed. Which stage runs next is always your call at a review stop; nothing runs on to a later stage by itself (unless the writer explicitly waives intermediate stops for a run: section 3).
+- **`new-story`**: Build a story blueprint or draft from an idea, logline, theme, or brief across Stages `01`–`05` (and `06`–`07` when drafting prose), then iterate through Stages `08` and `09`.
+- **`revise-draft`**: Improve, tighten, or restructure a writer-supplied draft while preserving author voice and sacred lines (Stage `01` brief & preservation record -> Stage `08` clean-room diagnosis -> `>= 3` orthogonal revision proposals in `PROPOSALS.md` -> Stage `09` surgical edits <-> Stage `08`).
+- **`craft-diagnosis`**: Audit a specific craft problem or manuscript without rewriting the entire piece (Stage `01` scope -> Stage `08` clean-room diagnosis -> Stage `09` targeted sample fixes and trade-offs).
+- **`compare-drafts`**: Weigh two supplied versions side by side, strictly order-neutral when chronology is unknown (Stage `01` pin both drafts -> Stage `08` four-lens comparison -> `PROPOSALS.md` with Version A, Version B, and a concrete Hybrid or third path).
 
-### Revising an existing draft (draft-in mode)
+### Graceful Missing-Draft Boundary
 
-When the writer brings an existing draft into stage 01 (step 3) rather than building a story from scratch, the run is in **draft-in mode**:
-- **Voice and preservation record.** Before any revision touches `draft-v1` (in stage 07's output folder for a full draft, or stage 06's for an action-only draft, including split files), stage 01 measures a **voice and preservation record** directly from `draft-v1` and writes it into `brief-v1.md`, carrying it forward into every later `brief-vN.md` (`stages/01-brief-and-premise/references/premise-worksheet.md`, section 2). At least one critic in each draft-in critique round on a revised draft (stage 08), and every draft-in revision (stage 09), checks against this record and `draft-v1` so revisions do not flatten the writer's voice, merge paragraph breaks, introduce formatting the draft avoids, or edit untouched boundaries or sacred lines.
-- **Planning and drafting stages (02 to 07) without earlier sheets.** When any of stages 02 to 07 runs on a brought-in draft, any earlier planning or drafting output that was never built (`premise-vN.md`, `cast-vN.md`, `world-vN.md`, `plot-vN.md`, `scene-weave-vN.md`, or stage 06's draft) is stood in for by the current draft (`draft-vN`, including split files). The stage states at the top of its output that it is running in draft-in mode, designs or updates only the layer the brief asks for (rather than rebuilding what the draft already establishes), and runs its Verify checks against `draft-vN` and `brief-vN.md`, naming `draft-vN` as the input compared. Any check that genuinely still cannot run (such as an absent craft book, or a genre file not named by the brief or draft) is still recorded as *not run*, with why (section 6).
+If the writer asks for `revise-draft`, `craft-diagnosis` (of an existing text), or `compare-drafts` without supplying the required draft(s), **stop cleanly before initializing a fake workspace**. Name the exact draft file(s) or pasted passage(s) needed—never invent, reconstruct, or hallucinate user prose—and note that you can run `new-story` unaided instead if they want fresh drafting from an idea.
 
-## 3. Review stops
+### Standard Stage Execution Cycle
 
-The paper calls these *review gates*. Here they are **review stops**, so they are never confused with the commit gate (the checks git runs before every commit).
+At every active stage, the single assistant:
 
-After every stage the agent stops, names the files it wrote, and says what it is least sure of. You can then:
-- **edit** any output in place and save it: the next stage starts from the file as you left it, your changes included;
-- **go on** to the next stage;
-- **rerun** this stage, with a note on what to change;
-- **go back** to an earlier stage;
-- **stop** the run.
+1. **Reads current state and notes.** Inspect `projects/<slug>/STATE.md` and `projects/<slug>/NOTES.md` (and verify versions/staleness with `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py status <slug>`).
+2. **Loads only the active stage's inputs.** Read the active stage's `CONTEXT.md`, its worksheet under `references/`, and the specific craft guides and frozen theory passages listed in its `## Inputs` table.
+3. **Runs or updates Subject & Domain Research.** Ground real-world professions, institutions, physical settings, history, or material limits under `## Domain & Subject Research` in `projects/<slug>/NOTES.md` (especially in Stages `01` and `03`) so details feel lived-in rather than generic.
+4. **Works through `## Process` in order.** Follow every numbered step, recording major creative trade-offs in `DECISIONS.md` and reversible defaults in `OPEN_QUESTIONS.md`.
+5. **Writes versioned working artifacts and updates state.** Save new versions under `projects/<slug>/artifacts/` (never overwriting older versions), record consistency checks in each working artifact's `## Verify` section, and update `STATE.md` and `NOTES.md`.
+6. **Advances unaided (or pauses only in `interactive` mode).** Under the default `unaided` run mode, move directly to the next active stage. Pause for writer review only when `Run Mode: interactive` is active.
 
-The paper's practitioners said they changed most at the first stage, choosing what the work is about, and at the last, checking the result against what was decided earlier, and least in between *(their own reports, not measured)*. If the same holds here, most of your time will go on the brief and premise, and on the critique and revision rounds; nobody has measured it yet.
+### Two-Tier Ambiguity Recovery
 
-**A stop inside a stage.** Write the line `**Stop for review after this step.**` under any Process step in a contract, and the agent stops there, shows what it has, and waits. Take the line out when you no longer need it.
+When a request leaves details open, recover cleanly without halting for an upfront questionnaire:
 
-**Running straight through named stages.** The default is to stop after every stage (`_config/writer.md`, question 8). A run may continue past an intermediate stop only when the writer's request explicitly names the later stages to run through, there is no doubt about what is asked (`CLAUDE.md`, correction C17), and no unconfirmed helper or cost stopgap waits on the writer (`_config/writer.md`, questions 9 and 13; owner question S16). Record that reading in `project-log.md` before continuing.
+- **Tier 1 (minor missing details — length, medium, format texture):** Adopt concrete, reversible working assumptions from [_config/writer.md](../_config/writer.md), record them in `projects/<slug>/NOTES.md` (`## Working Assumptions`) and `projects/<slug>/OPEN_QUESTIONS.md` (`## Handled Unaided via Reversible Assumptions`), and keep going.
+- **Tier 2 (major creative forks — ending tone, narrator angle, reveal timing, revision scope):** Do not stall or guess silently. Lock 2–3 independent structural axes in `NOTES.md` (`## Design-Space Axes`) and develop **at least 3 genuinely orthogonal proposals** in `projects/<slug>/PROPOSALS.md` (with unique axis coordinates and genuinely distinct approaches, never cosmetic variants).
 
-**Spoiler-free mode** *(what the writer called keeping the story a surprise)*. When `_config/writer.md` (question 14) or the project's request or feedback turns on spoiler-free mode — because the writer has not read the story yet and wants to experience it fresh:
-- **Active across every stage.** Record `Spoiler-free mode: on` immediately in `project-log.md` (which every stage reads first, section 2); an active switch in `project-log.md` overrides an earlier `brief-vN.md` until a new brief is written. Every stage checks `project-log.md` and `_config/writer.md` question 14 before reporting to the writer.
-- **No story content in reports.** Progress reports and review-stop messages carry no story content (no plot events, lines, character reveals, or lore details) — only counts, kinds of change, what was checked, and what was not checked (`CLAUDE.md`, rule 2). Do not ask the writer to open stage outputs (including `brief-vN.md`, which may quote closing or sacred lines) while spoiler-free mode is on; work from the spoiler-free summary until the writer says they are ready to read. Saying the writer's request back (`CLAUDE.md`) still runs, phrased around the requested work rather than story details.
-- **Held story choices only.** Any **story choice** normally held for the writer (a choice whose question would reveal story content) is decided by the workshop using the reading nearest the brief, and recorded beside its rejected alternative so the writer can review or reverse it after reading — in the revision log during stage 09, or in a `Held story choices` note inside that stage's output (counted only, with no story detail, in `project-log.md`) during stages 01 to 07. Non-story choices — request ambiguity (`CLAUDE.md`, C17), helper limits and cost (`_config/writer.md`, questions 9 and 13; S16), whether to commit files (question 12), whether a feedback rule is project-only or standing, unmet original goals or scope trade-offs (phrased without story content), and proposing a change to the critic lineup — reveal no story content and are still asked as normal.
+### Revising an Existing Draft (`revise-draft` / Draft-In Runs)
 
-## 4. Versions and the handed-over copy
+When the writer supplies an existing draft to Stage `01`:
 
-- **The agent never overwrites a file.** Each output file carries a version number: `premise-v1.md`, `premise-v2.md`. A new version is a new file; every earlier version is kept.
-- **Which version a stage reads:** the highest number, unless the project log says otherwise.
-- **Your edits are made in place**, in the file you were handed. To see what you changed, the agent needs the copy it handed over. If your settings (`_config/writer.md`, question 12) say story work is committed to git, the agent commits each file as it hands it over, and git holds that copy. Otherwise, including while question 12 has no answer, the agent saves an untouched copy in `output/<project>/handed-over/` when it hands the file over.
-- **Keep each file under 100,000 bytes** (about 15,000 words). The workshop's checks refuse any larger text file, because that is how they catch a copied book. Split a long draft by act, episode or chapter.
+- **Baseline preservation and Voice & Preservation Record:** Copy the untouched baseline verbatim to `projects/<slug>/artifacts/draft-v1.md` (splitting into `-part1.md`, `-part2.md`, ... if approaching `100,000` bytes). Measure the **Voice and Preservation Record** directly from `draft-v1.md` using `PYTHONDONTWRITEBYTECODE=1 python3 -B stages/09-revision/scripts/apply_exact_edits.py --count projects/<slug>/artifacts/draft-v1.md` and write it into `projects/<slug>/artifacts/brief-v1.md` (see [premise-worksheet.md](01-brief-and-premise/references/premise-worksheet.md) section 2).
+- **Never skip rivals in draft-in runs:** Even when revising a supplied draft, Stage `01` and `PROPOSALS.md` MUST develop **at least 3 genuinely orthogonal revision proposals** mapped onto structural axes (for example, *Revision Scope*, *Pacing Engine*, or *Information Timing*) so the writer can weigh concrete strategies and trade-offs.
+- **Running planning stages (`02`–`07`) on a supplied draft:** When a revision targets one specific craft layer (such as tightening cast dynamics in Stage `02` or world grounding in Stage `03`), `projects/<slug>/artifacts/draft-vN.md` stands in for any earlier planning sheets that were never built. State at the top of the artifact that it builds on `draft-vN.md`, update only the requested layer, and verify against `draft-vN.md` and `brief-vN.md`.
+- **Voice and sacred-line protection:** Stage `08` (Craft & Counterfactual lens) and Stage `09` (`apply_exact_edits.py` `checks`: `sacred_lines`, `untouched_sections`, `forbidden_patterns`) verify that revisions preserve voice, paragraph rhythm, formatting style, and untouched boundaries.
 
-## 5. Markers
+---
 
-A marker is a short note in square brackets at the end of a heading or a paragraph, saying which step of which contract, and which reference, produced that part:
+## 3. Run Controls: Unaided Default, Interactive, and Spoiler-Free Modes
 
-`[from: 04 step 3; plot skill, structure-and-conflict.md §2]`
+Standing defaults live in [_config/writer.md](../_config/writer.md) and are recorded per project in `projects/<slug>/STATE.md`:
 
-- It names the stage number and Process step, then the Layer 3 file and section that part rests on. Name the owner theory where the part rests on one (`gap-theory §2 principle 2`). Where a part rests on your own words, name the file (`brief-v2 rule 3`). Where it rests on nothing but the writer's own choice, write `[from: 04 step 3; own choice]`.
-- It is not a footnote for readers; skip it when you read. It is there so that when something is wrong, the critique and revision stages can follow it back to the contract step or reference that produced it, and change that rather than only the output (section 8). The paper proposes something like this for tracing a fault back to its source; it did not build it, and the workshop's version is this plain one.
-- A final draft can be cleaned of markers when it leaves the workshop; the versions kept in `output/` keep theirs.
+- **`unaided` (default, `--run-mode unaided`):** Execute autonomously from request pinning through subject research, orthogonal proposals, active stage execution, 2–3 clean-room critique and revision rounds, and automated deliverable checks without pausing between stages.
+- **`interactive` (opt-in, `--run-mode interactive`):** Enabled when the writer asks to steer step by step. Pause at the requested stage checkpoints, explain what changed and why in everyday English, log any in-place edits the writer makes with `workflow_tool.py diff-edits <slug>`, and wait for direction before advancing.
+- **`spoiler-free` (opt-in, `--spoiler-free`, `Spoiler Free: true` in `STATE.md`):** Enabled when the writer wants to read the finished story fresh without plot reveals (as preserved in [projects/unseen-orchard/README.md](../projects/unseen-orchard/README.md)). While `Spoiler Free: true` is active:
+  - `SUMMARY.md` and all progress reports disclose only workflow status, structural axes, counts, and verification checks—**zero plot events, character reveals, twists, or quoted draft passages** (checked by `workflow_tool.py validate-deliverable` via zero 8-word overlap against `deliverables/` and `artifacts/draft-*`).
+  - Do not ask the writer to open stage working files (including `brief-vN.md` if it quotes closing or sacred lines) until they say they are ready to read.
+  - Any story choice that would reveal plot content is resolved using the direction closest to `request.md` and `brief-vN.md`, with rejected alternatives logged in `DECISIONS.md` and `PROPOSALS.md` for post-reading review.
 
-## 6. Verify
+---
 
-Each output that a contract's Verify list names ends with a section headed `## Verify`. It lists each check, and for each: what was compared with what, and the result, one of *agrees*, *disagrees* (say where, and what was done), or *not run* (say why). Not run is never passed. The checks compare this stage's output with earlier stages' outputs and with the references, so that a fault is caught at the stage where it appears, before you review, not three stages later. This follows the paper's proposal for a Verify section in every contract, which it had not yet built.
+## 4. Non-Overwriting Versions, Staleness, and File Size Ceiling
 
-The Verify section is the stage checking its own work for consistency. It is not a review: the workshop's rule is that nobody grades their own work, so judging whether the work is good belongs to the critique stage, run by an agent that did not write it (section 9).
+- **Never overwrite a prior version.** Increment version suffixes monotonically inside `projects/<slug>/artifacts/` (`brief-v1.md` -> `brief-v2.md`, `draft-v1.md` -> `draft-v2.md`). Earlier versions remain untouched on disk for comparison and rollback.
+- **Track active versions and upstream staleness in `STATE.md`.** `scripts/workflow_tool.py status <slug>` tracks active versions along the pipeline dependency order:
+  `brief` -> `pitches` -> `premise` -> `cast` / `characters` -> `world` -> `plot` -> `scene-weave` / `outline` -> `scenes` -> `draft`.
+  Whenever an upstream artifact advances (for example, `premise-v2.md` is newer than `cast-v1.md`), mark affected downstream files under `## Stale Artifacts` in `STATE.md` and refresh them into new versions before delivery. `workflow_tool.py validate-deliverable` rejects any unresolved stale artifact.
+- **Keep every text file strictly under `100,000` bytes** (roughly 15,000 words). Split longer drafts cleanly into `draft-vN-part1.md`, `draft-vN-part2.md`, and so on. `workflow_tool.py check-repo` enforces this ceiling across the repository.
+- **Save baseline snapshots before handover.** When handing a file to the writer for in-place edits during an `interactive` run or final delivery, save an untouched baseline copy in `projects/<slug>/handed-over/` or `projects/<slug>/deliverables/.baseline/` so `workflow_tool.py diff-edits <slug>` can detect and log human edits automatically.
 
-## 7. Stale outputs
+---
 
-Each contract's Inputs table says which files the stage reads. So when one of those files changes, the stage's output may no longer fit it. Examples: you edit the premise after the characters are done; a craft skill's module changes; a revision round makes `plot-v2`. The agent then lists, in the project log, every later output that read the changed file, and marks each *stale*. A stale output is not wrong, but it cannot be relied on until its stage's Verify is run again against the new file, or the stage is rerun. A stage that read nothing that changed is left as it is. (The paper likens this to a compiler that rebuilds only what depends on a changed file.)
+## 5. Single-Agent Clean-Room Critique, Revision, and Convergence
 
-## 8. Your edits, and when they should change a stage
+StoryTest runs as a **single autonomous assistant** without splitting work across separate helper personas. Fresh critical distance is created mechanically through clean-room preparation and four sequential reading lenses:
 
-When you edit an output, there are two kinds of edit, and the paper's point is to tell them apart.
-- **A change only you could make**: a detail from your own life, a line you hear and the workshop did not, a choice of taste. It belongs in the output, and nothing else needs to change.
-- **An edit that points back to a stage**: you keep making the same kind of change to the same stage's output, run after run (always making one character less articulate, always moving a reveal later, always cutting a speech in half). That is a sign the stage's contract, or one of its references, is producing the fault. An edit to an output helps this project only; a change to the contract or reference helps every project after it.
+1. **Generate a clean reader copy first.** Before every critique pass—and before publishing final files to `deliverables/`—strip internal drafting trace notes, HTML comments, and trailing `## Verify` sections:
+   ```bash
+   PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py clean-view \
+     projects/<slug>/artifacts/draft-v1.md \
+     --output projects/<slug>/critiques/clean-round-1.md
+   ```
+2. **Apply all four sequential clean-room lenses in Stage `08`** (recording findings in `projects/<slug>/critiques/round-<k>.md` and `projects/<slug>/NOTES.md`):
+   - **Lens 1 — Goal Check (Excuse-Blind):** Compare the clean copy strictly against verbatim `request.md` and `## Pinned Request & Hard Constraints`. Catch dropped requirements, scope drift, or rationalized shortcuts.
+   - **Lens 2 — Cold First-Time Reader:** Read line by line as someone encountering the story for the first time. Note where clarity holds, where anticipation or care builds, where confusion or drag creeps in, and which story promises stay open.
+   - **Lens 3 — Craft & Counterfactual Stress-Test:** Evaluate load-bearing choices against the four frozen owner theories in `sources/` and run **Remove / Swap / Flip** counterfactual checks ([hard-to-vary/SKILL.md](../.claude/skills/hard-to-vary/SKILL.md)). In `revise-draft`, verify that author voice and sacred lines remain intact.
+   - **Lens 4 — Plain-Language & Contrastive-Why Audit:** Check human-facing files (`PROPOSALS.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`, `SUMMARY.md`, and `deliverables/`) against [plain-language-guide.md](plain-language-guide.md) and `workflow_tool.py check-jargon`. Confirm every explanation walks clearly from *what happens on the page* -> *what happens in the reader's mind* -> *what downstream payoff follows*, and states why rejected alternatives were not picked.
+3. **Execute surgical revisions in Stage `09`.** Write an exact-edit JSON order in `projects/<slug>/revisions/` and execute it through [apply_exact_edits.py](09-revision/scripts/apply_exact_edits.py) (which refuses to overwrite existing files and verifies `sacred_lines`, `untouched_sections`, and `forbidden_patterns`), archiving the diff receipt in `revisions/`.
+4. **Enforce the 2–3 round cap (`max_rounds`) and Final-Round Stopping Rule.** Complete at least **2 full critique-and-revision rounds**, capped at **`max_rounds` (default `3`)**. On the closing pass (Round 2 if converged, or Round 3 at the cap), obey the **Final-Round Stopping Rule**: fix **only newly introduced contradictions or mechanical slips**—never launch a fresh structural overhaul on the final pass.
+5. **Honor Kept-Case craft protections ([kept-cases/README.md](../kept-cases/README.md)):**
+   - **Sound-Scene Protection (Case 10):** When a scene works cleanly on the page, declare plainly that it is a sound scene with nothing important wrong, quote specific lines showing why it works, and mark any taste ideas as minor/optional. Never issue ungrounded stock notes such as *"show, don't tell"* or *"raise the stakes"*.
+   - **Order-Neutral Two-Draft Comparison (Case 11):** When `Chronology Known: false`, state explicitly that draft order is unknown, credit early setups in both versions, show which aim each wins under, and never use order-assuming phrasing (`was cut from`, `originally`, `the newer version`, `in the revision`, etc.).
 
-**How it is recorded.** Before a stage runs, the agent compares each earlier output it reads with the copy handed over (section 4). For each change you made, it adds one row to `stages/owner-edits.md`: the date, the project, the stage, the file, a few words on the kind of edit, and the marker on the passage you changed, which says which contract step or reference produced it. It does not ask you to explain; it asks only if it cannot tell what you changed.
+---
 
-**When one edit is enough.** An edit or a critic's finding that shows by itself that a contract or reference is wrong (it misreads an owner theory, gives a wrong rule, or points to the wrong place) is a sign for the `error-correction` skill at once, not a row to watch. The rule below is for edits of taste and kind, where no single one shows the source to be wrong.
+## 6. Internal Verification vs. Clean Deliverables
 
-**When a pattern becomes a proposal.** When the same kind of edit turns up in the work of one stage in three separate runs, the agent stops at the next review stop and proposes a change to that stage's contract or reference, quoting the rows. "Three" is a rule of thumb taken from the paper, which speaks of three runs in a row, not a measured number; what matters is that the edit recurs across runs, not within one. A pattern you point out yourself counts at once.
+- **Working artifacts (`projects/<slug>/artifacts/`):** Every planning sheet or working draft ends with a `## Verify` section checking consistency against upstream files, `NOTES.md`, and craft rules. Record each check's comparison and result as *agrees*, *disagrees* (noting where and what was fixed), or *not run* (noting why). **`not run` is never treated as a pass.** Consistency checking inside a stage catches mismatches early; substantive quality evaluation happens in Stage `08` after `clean-view` strips internal notes.
+- **Internal trace notes vs. reader-ready prose:** Record source references, craft reasoning, and trade-offs inside `NOTES.md` and `DECISIONS.md`. Never leave inline source-trace bracket tags, HTML comments, or `## Verify` footers inside `PROPOSALS.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`, `SUMMARY.md`, or `deliverables/`. Run `workflow_tool.py clean-view` before critique and delivery, and run `workflow_tool.py check-jargon projects/<slug> --json` to confirm zero insider shorthand reaches the writer.
 
-**How the change is made.** A proposed change to a contract or reference is a change to what the workshop says, so it goes through the `error-correction` skill like any other: its "How much to do" table decides how much review it needs, and whether one of its tripwires has fired (one of them is "the owner caught it"), in which case the full correction goes in `27 Corrections.md`. The row in `stages/owner-edits.md` then points to the correction, or to the commit that made the change. If the corrections file has no room for a new correction, the project story's "Open corrections" line says what must be done first.
+---
 
-## 9. Helper agents
+## 7. Tracking Human Edits (`owner-edits.md` & `diff-edits`)
 
-One agent runs the stages. It may hand a job to a helper agent (for example three rival pitches, or three critics), and when it does, the stage contract is the helper's brief: the helper gets the Process step it is to carry out and the files that step needs, as the contract names them. The number of helpers working at once is set in `_config/writer.md`. Two of the workshop's rules apply:
-- **Nobody grades their own work.** A critique (stage 08) is written by an agent that did not write what it criticises.
-- **Briefs are checked before they go out**, as the error-correction skill's `references/reviews-and-briefs.md`, section 5, says, in proportion to the job.
+When the writer edits a handed-over file, distinguish two kinds of edits:
 
-## 10. What never goes in an output
+- **One-off personal taste:** A line only the writer would hear, a detail from their own life, or a choice unique to this story. Keep it in the project; no playbook needs to change.
+- **Recurring pattern pointing back to a stage:** The same adjustment appearing across runs (for example, always trimming exposition at scene openings or softening a character's phrasing). Fixing the stage playbook or craft guide helps every future story.
 
-- **Text from a book.** Stage outputs are the writer's story and the workshop's notes. A craft book's ideas arrive through the references, already in the workshop's own words, or, where a reference points into a book that is present, from the book read as section 1 says; either way they are never copied or quoted at length in an output.
-- **Changes to a frozen file.** The owner's theories and the foundation are read, never edited.
-- **A claim with no receipt.** "Checked", "agrees" or "works" in an output points to what was run (section 6).
+**How edits are logged:** Run the automated diff logger against the saved baseline snapshot:
 
-## 11. The project log, and the workshop's own records
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py diff-edits <slug>
+```
 
-Each project keeps a numbered log at `stages/01-brief-and-premise/output/<project>/project-log.md`, started as soon as the request is saved (stage 01, step 3). One entry per stage run, critique round, revision round or piece of your feedback: what ran, which files it read and wrote, what it was least sure of, and anything marked stale. Quote your words where you gave any. Old entries are never rewritten; a later entry corrects an earlier one. Every stage reads it first (section 2).
+The command appends one Markdown row per detected change directly to [owner-edits.md](owner-edits.md) (never deleting existing rows). If a single edit exposes a clear factual or craft-rule error, update the playbook right away through [error-correction/SKILL.md](../.claude/skills/error-correction/SKILL.md). For taste or habit patterns, once the same kind of edit recurs across **three separate runs** (or whenever the writer flags a pattern directly), propose a targeted playbook update via [error-correction/SKILL.md](../.claude/skills/error-correction/SKILL.md) and update the row's `Status` column in [owner-edits.md](owner-edits.md).
 
-**A story run and the workshop's own records.** `CLAUDE.md` asks anyone starting work to read the workshop's project story (`StoryTest - project story.md`) and questions file first, and to add an entry to the workshop's log for every piece of work. For a story run through the stages, that is read this way: the run's own record is its project log, and it reads the workshop's records only when it changes the workshop itself (a contract, a reference, a skill). The workshop's log gets one entry when a project starts and one when it ends or is set aside, each pointing to the project log, and an entry for any change the run makes to the workshop.
+---
 
-## 12. How the season work maps onto the stages
+## 8. Hard Prohibitions (What Never Enters an Output or Repo)
 
-| In the Fourth Direction season folder (branch `claude/story-questioning-theme-ehokf0`) | Here |
-|---|---|
-| 01 Brief; 08 Brief 2 | stage 01: `brief-vN.md` |
-| 02 Pitches A, B and C; 10 Pitches A, B and C of the second attempt, each written separately | stage 01: rival premises, `pitches-vN.md` |
-| 11 Pitch reviews, one per reviewer, each looking for one kind of problem | stage 08, pointed at stage 01's pitches: `critique-pitches-round-N-<kind>.md` |
-| 03 Judgement: which pitch won and why | stage 01: `premise-vN.md`, with its reasons |
-| 03, 05 Season plan, versions 1 and 2 | stages 02 to 05 together: cast, world, plot, scene weave (the plan) |
-| 04, 06 Critique rounds, one critic per kind of problem | stage 08: `critique-plan-round-N-<kind>.md`, one file per critic per round |
-| 05 Revision log: every finding, accepted or not, and what changed | stage 09: `revision-log-plan-round-N.md`, and the new versions it makes |
-| 07 Owner feedback: why Caraway was dropped; 12 Owner feedback 2: *Seconds* chosen, every law in | stage 09: your feedback recorded in full, and whatever it changes (a new brief; a rebuilt plan) |
-| Episodes, each drafted, critiqued and revised | stages 06 and 07, then 08 and 09, one file per episode |
+- **No copied book text or ebook/PDF binaries.** Craft knowledge lives in the workshop's own plain words inside `.claude/skills/` and stage worksheets. Never copy book passages into outputs and never store `.epub`, `.mobi`, `.azw3`, or `.pdf` files in the repository.
+- **No edits to frozen owner theories.** The four theory files in `sources/` are read-only and guarded by [protect_frozen_files.py](../.claude/hooks/protect_frozen_files.py) and `workflow_tool.py check-repo`.
+- **No internal tags, raw verdict codes, or technical jargon in human-facing files.** Every deliverable in `PROPOSALS.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`, `SUMMARY.md`, and `deliverables/` must pass `workflow_tool.py check-jargon` with zero violations.
+- **No unverified claims.** Never mark a check as passing unless it actually ran; `not run` stays honestly labeled as `not run`.
+
+---
+
+## 9. Workspace Files, Stage Output Map, and Automated CLI Tooling
+
+### Per-Project Workspace Files (`projects/<slug>/`)
+
+Initialized from `templates/` by `workflow_tool.py init`:
+
+- `request.md` — immutable verbatim writer request
+- `STATE.md` ([template](../templates/STATE.md)) — active stage, run controls, artifact versions, staleness, and readiness checklist
+- `NOTES.md` ([template](../templates/NOTES.md)) — pinned constraints, working assumptions, **Subject & Domain Research**, design-space axes, and round-by-round four-lens critique ledger
+- `PROPOSALS.md` ([template](../templates/PROPOSALS.md)) — plain-language overview, Pugh side-by-side matrix, `>= 3` orthogonal proposals with concrete samples, and contrastive recommendation
+- `DECISIONS.md` ([template](../templates/DECISIONS.md)) — `>= 2` Contrastive Y-Statement decision records
+- `OPEN_QUESTIONS.md` ([template](../templates/OPEN_QUESTIONS.md)) — reversible assumptions handled unaided plus easy steering knobs
+- `SUMMARY.md` ([template](../templates/SUMMARY.md)) — executive overview (strictly spoiler-free when `Spoiler Free: true`)
+- `artifacts/`, `critiques/`, `revisions/`, `deliverables/` — versioned working drafts, clean-room copies and critique logs, exact-edit orders/receipts, and final clean reader-ready outputs
+
+### Stage-to-Workspace Output Map
+
+| Stage | Playbook | Primary Files Written Inside `projects/<slug>/` |
+| --- | --- | --- |
+| `01` | [01-brief-and-premise/CONTEXT.md](01-brief-and-premise/CONTEXT.md) | `request.md`, `STATE.md`, `NOTES.md` (with Subject & Domain Research & Axes), `OPEN_QUESTIONS.md`, `PROPOSALS.md`, `DECISIONS.md`, `artifacts/brief-vN.md`, `artifacts/draft-v1.md` (if supplied), `artifacts/pitches-vN.md`, `artifacts/premise-vN.md` |
+| `02` | [02-characters/CONTEXT.md](02-characters/CONTEXT.md) | `artifacts/cast-vN.md` + updates to `STATE.md`, `NOTES.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md` |
+| `03` | [03-world-and-symbols/CONTEXT.md](03-world-and-symbols/CONTEXT.md) | `artifacts/world-vN.md` + Subject & Domain Research updates in `NOTES.md`, `STATE.md`, `DECISIONS.md` |
+| `04` | [04-plot/CONTEXT.md](04-plot/CONTEXT.md) | `artifacts/plot-vN.md` + updates to `STATE.md`, `NOTES.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md` |
+| `05` | [05-scene-weave/CONTEXT.md](05-scene-weave/CONTEXT.md) | `artifacts/scene-weave-vN.md` + updates to `STATE.md`, `NOTES.md` |
+| `06` | [06-scenes/CONTEXT.md](06-scenes/CONTEXT.md) | `artifacts/scenes-vN.md` (or `artifacts/draft-vN.md`) + updates to `STATE.md`, `NOTES.md` |
+| `07` | [07-dialogue/CONTEXT.md](07-dialogue/CONTEXT.md) | `artifacts/draft-vN.md` + updates to `STATE.md`, `NOTES.md` |
+| `08` | [08-critique/CONTEXT.md](08-critique/CONTEXT.md) | `critiques/clean-round-<k>.md`, `critiques/round-<k>.md` + four-lens ledger in `NOTES.md` |
+| `09` | [09-revision/CONTEXT.md](09-revision/CONTEXT.md) | `revisions/round-<k>-edits.json`, diff receipts, next `artifacts/*-v(N+1).md`, and verified clean `deliverables/` + `SUMMARY.md` |
+
+### Automated CLI Tooling (Always Use `PYTHONDONTWRITEBYTECODE=1 python3 -B`)
+
+```bash
+# 1. Initialize an isolated project workspace
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py init <slug> \
+  --mode <new-story|revise-draft|craft-diagnosis|compare-drafts> \
+  --request "Your verbatim request" [--run-mode unaided|interactive] [--max-rounds 3] [--spoiler-free] [--chronology-known]
+
+# 2. Check cold-resume status, artifact versions, and staleness
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py status <slug> --json
+
+# 3. Create a clean reader copy (strips internal drafting tags, comments, and ## Verify footers)
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py clean-view \
+  projects/<slug>/artifacts/draft-v1.md --output projects/<slug>/critiques/clean-round-1.md
+
+# 4. Verify human-facing files contain zero insider shorthand or technical jargon
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py check-jargon projects/<slug> --json
+
+# 5. Validate all deliverable quality gates before handover
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py validate-deliverable <slug> --json
+
+# 6. Log post-handover human edits into stages/owner-edits.md
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py diff-edits <slug>
+
+# 7. Verify repository-wide integrity (frozen theories, size ceiling, links, single-agent rules)
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py check-repo --root . --json
+
+# Surgical revision & story-only paragraph counting (Stage 01 / Stage 09)
+PYTHONDONTWRITEBYTECODE=1 python3 -B stages/09-revision/scripts/apply_exact_edits.py --count projects/<slug>/artifacts/draft-v1.md
+PYTHONDONTWRITEBYTECODE=1 python3 -B stages/09-revision/scripts/apply_exact_edits.py --edits projects/<slug>/revisions/round-1-edits.json --dry-run
+```

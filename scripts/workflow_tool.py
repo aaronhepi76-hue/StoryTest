@@ -17,7 +17,7 @@ SLUG_RE = RX(r"^[a-z0-9][a-z0-9-]*$")
 ARTIFACT_VER_RE = RX(r"^(?P<stem>.+?)-v(?P<ver>\d+)(?P<part>-(?:part|ep|ch|act)\d+)?\.(?P<ext>[A-Za-z0-9]+)$", RI)
 HTML_COMMENT_PAT = r"<!--[^-]*(?:-(?!->)[^-]*)*-->"
 HTML_COMMENT_RE = RX(HTML_COMMENT_PAT)
-FROM_TAG_PAT = r"\[from:\s*(?:[^\][]|\[[^\][]*\])*\]"
+FROM_TAG_PAT = r"\[from:(?:[^\][]|\[[^\][]*\])*\]"
 PIPELINE_TIERS = {"brief": 1, "pitches": 2, "premise": 3, "cast": 4, "characters": 4, "world": 5, "plot": 6, "scene-weave": 7, "outline": 7, "scenes": 8, "draft": 9}
 MTIME_TOLERANCE_NS = 20_000_000
 REQUIRED_FROZEN_THEORIES = ("sources/implied-world-theory.md", "sources/gap-theory-of-narrative.md", "sources/anticipation-theory.md", "sources/bond-theory.md")
@@ -48,7 +48,7 @@ ORDER_ASSUMING_PATTERNS = tuple((lbl, RX(rf"{_WB_L}(?:{rx}){_WB_R}", RI)) for lb
 ))
 
 def _vpat(k: str, v: str) -> str:
-    return rf"(?:{_WB_L}{k}{_QF}*[ \t]*:{_QF}*(?:{_SWS}{_QF}*)?{v}{_WB_R}|{_WB_L}{k}{_QF}*[ \t]*(?::[ \t]*{_QF}*[ \t]*)?\|[ \t]*{_QF}*{v}{_WB_R}{_QF}*[ \t]*(?=\||$))"
+    return rf"(?:{_WB_L}{k}{_QF}*[ \t]*:{_QF}*(?:{_SWS}{_QF}*)?{v}{_WB_R}|{_WB_L}{k}{_QF}*[ \t]*(?::[ \t]*(?:{_QF}+[ \t]*)?)?\|[ \t]*{_QF}*{v}{_WB_R}{_QF}*[ \t]*(?=\||$))"
 
 def _jr(al: tuple[str, ...], pat: str, sug: str):
     return (al, RX(pat, RI | re.M), sug)
@@ -57,7 +57,7 @@ def _wr(al: tuple[str, ...], body: str, sug: str):
     return _jr(al, rf"{_WB_L}(?:{body}){_WB_R}", sug)
 
 JARGON_RULES = [
-    _jr(("[from: ...]", "[from:"), r"\[from:\s*(?:[^\][]|\[[^\][]*\])+\]", 'Remove "[from: ...]" (or run "clean-view") and state what happens on the page, what the reader notices, and how it pays off.'),
+    _jr(("[from: ...]", "[from:"), r"\[from:(?:[^\][]|\[[^\][]*\])+\]", 'Remove "[from: ...]" (or run "clean-view") and state what happens on the page, what the reader notices, and how it pays off.'),
     _jr(("provenance: fitted", "provenance: built", "provenance: asserted"), _vpat("provenance", r"(?:fitted|built|asserted|selected|constructed|declared)"), 'Remove raw "provenance: ..." codes; state plainly how the choice works on the page and lands on the reader.'),
     _jr(("status: held", "status: loose", "status: idle", "status: two routes"), _vpat("status", rf"(?:held(?:{_WSEP}if)?|loose|idle|two{_SEP}routes|unknown|not{_SEP}assessed)"), 'Remove raw "status: ..." codes; state whether cutting this detail on the page breaks a reader payoff or duplicates another scene.'),
     _jr(("standing: bears", "standing: held if", "standing: does not bear"), _vpat("standing", rf"(?:bears|held{_WSEP}if|does{_WSEP}not{_WSEP}bear(?:{_WSEP}yet)?)"), 'Remove raw "standing: ..." codes; state what falters on the page for the reader and what payoff revision restores.'),
@@ -103,8 +103,8 @@ PLACEHOLDER_ANGLE_RE = RX(r"<(?!br\s*/?>|/br>|https?://|mailto:)[A-Za-z_.][A-Za-
 PLACEHOLDER_STUB_RE = RX(r"^(?:TODO|TBD|FIXME|XXX|PLACEHOLDER|UNSET|N/A)$", RI)
 PLACEHOLDER_WORD_RE = RX(r"(?<![A-Za-z0-9])(?:TODO|TBD|FIXME)(?![A-Za-z0-9])")
 _WORD_RE = RX(r"[A-Za-z][A-Za-z0-9']*")
-_BOLD_COLON_RE = RX(r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:\*\*[^*\n]+?:\*\*|\*\*[^*\n]+?\*\*[ \t]*:|__[^_\n]+?:__|__[^_\n]+?__[ \t]*:)[ \t]*(.*)$")
-_TBL_SEP_RE = RX(r"^[ \t]*\|?(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*:?-+:?[ \t]*\|?[ \t]*$")
+_BOLD_COLON_RE = RX(r"^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?(?:\*\*[^*\n]+?:\*\*|\*\*[^*\n]+?\*\*[ \t]*:|__[^_\n]+?:__|__[^_\n]+?__[ \t]*:)[ \t]*(.*)$")
+_TBL_SEP_RE = RX(r"^[ \t]*(?:\|[ \t]*)?(?::?-+:?[ \t]*\|[ \t]*)+:?-+:?[ \t]*(?:\|[ \t]*)?$")
 _BQ_RE, _ATX_RE = RX(r"^(?: {0,3}>[ \t]?)+"), RX(r"^[ \t]{0,3}(#{1,6})(?:[ \t]+(.*))?$")
 _BT_SPLIT_RE, _MTOK_RE = RX(r"(?m)`+|\n[ \t]*\n|^[ \t]{0,3}#"), RX(r"(?m)\\[^\n]|<!--|`+|\n[ \t]*\n|^[ \t]{0,3}#")
 _EM_TRIM_RE = RX(r"(?<![A-Za-z0-9])[*_`]+|[*_`]+(?![A-Za-z0-9])")
@@ -117,6 +117,10 @@ def validate_slug(slug: str) -> bool:
 
 def read_utf8(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+_w8 = lambda p, s: p.write_text(s, encoding="utf-8")
+_nl = lambda s: (s or "").replace("\r\n", "\n").replace("\r", "\n")
+_ws1 = lambda s: re.sub(r"\s+", " ", s)
 
 def _try_read(path: Path, errs: list[str], lbl: str) -> str | None:
     try:
@@ -161,8 +165,11 @@ def iter_non_fenced_lines(text: str) -> list[tuple[int, str, bool]]:
             if bq == fb and (cm := re.match(r"^[ \t]*(`{3,}|~{3,})[ \t]*$", rest)) and cm.group(1)[0] == fc and len(cm.group(1)) >= fl:
                 fc, fl, fb = "", 0, 0
     return out
+_inf = iter_non_fenced_lines
 
 def _tok_md(s1: str, stash: list[str] | None = None, keep_code: bool = False) -> str:
+    if stash is None and "<!--" not in s1 and (keep_code or "`" not in s1):
+        return s1
     blk, runs = 0, collections.defaultdict(collections.deque)
     for bm in _BT_SPLIT_RE.finditer(s1):
         if bm.group(0)[0] == "`":
@@ -216,12 +223,12 @@ def _tok_md(s1: str, stash: list[str] | None = None, keep_code: bool = False) ->
 
 def _blank_comments(text: str, *, drop_fences: bool = False) -> str:
     out, nf = [], []
-    for _, ln, in_f in iter_non_fenced_lines((text or "").replace("\r\n", "\n").replace("\r", "\n")):
+    for _, ln, in_f in _inf(_nl(text)):
         if in_f:
             if nf:
                 out.append(_tok_md("\n".join(nf), keep_code=True))
                 nf = []
-            out.append((" " * len(ln)) if (drop_fences or re.match(r"^[ \t]*(`{3,}|~{3,})", _strip_bq(ln)[2])) else ln)
+            out.append((" " * len(ln)) if drop_fences else ln)
         else:
             nf.append(ln)
     if nf:
@@ -232,31 +239,35 @@ def contains_placeholder(text: str) -> bool:
     cl = _blank_comments((text or "").strip()).strip()
     if not cl or PLACEHOLDER_ANGLE_RE.search(cl) or PLACEHOLDER_WORD_RE.search(cl):
         return True
-    df = re.sub(r"^[\s*_`~>\[\]()+-]+|[\s*_`~\[\]()+-]+$", "", cl)
+    cl = _blank_comments(cl, drop_fences=True).strip()
+    df = cl.lstrip(" \t\r\n\f\v*_`~>[]()+-").rstrip(" \t\r\n\f\v*_`~[]()+-")
     return not df or bool(PLACEHOLDER_STUB_RE.fullmatch(df)) or not bool(re.search(r"[A-Za-z0-9]", df))
+_ph = contains_placeholder
 
 def extract_visible_prose(text: str) -> str:
     lns, kept = _blank_comments(text or "", drop_fences=True).splitlines(), []
+    _nbq = lambda x: re.sub(r"^(?:>[ \t]*)+", "", x.strip()).strip()
     for i, rln in enumerate(lns):
-        s = rln.strip()
-        if not s or re.match(r"^#{1,6}(?:[ \t]+.*|[ \t]*)$|^(?:[-*_][ \t]*){3,}$|^={3,}$", s) or _TBL_SEP_RE.match(s):
+        sb = _nbq(rln)
+        if not sb or re.match(r"^#{1,6}(?:[ \t]+.*|[ \t]*)$|^(?:[-*_][ \t]*){3,}$|^(?:={2,}|-{2,})$", sb) or _TBL_SEP_RE.match(sb):
             continue
-        if (s.startswith("|") and i + 1 < len(lns) and _TBL_SEP_RE.match(lns[i + 1].strip())) or re.match(r"^(?:>[ \t]*)*(?:[-*+]|\d+[.)])(?:[ \t]+\[[ xX]\])?[ \t]*$", s):
+        nx = _nbq(lns[i + 1]) if i + 1 < len(lns) else ""
+        if ("|" in sb and nx and _TBL_SEP_RE.match(nx)) or re.match(r"^(?:[-*+]|\d+[.)])(?:[ \t]+\[[ xX]\])?[ \t]*$", sb):
             continue
-        if i + 1 < len(lns) and re.match(r"^={3,}[ \t]*$", lns[i + 1].strip()) and not re.match(r"^(?:[-*+]|>|\d+[.)])", s):
+        if nx and re.match(r"^(?:={2,}|-{2,})$", nx) and not re.match(r"^(?:[-*+]|\d+[.)])", sb) and _strip_bq(rln)[0] == _strip_bq(lns[i + 1])[0]:
             continue
-        if (ml := _BOLD_COLON_RE.match(rln)) and contains_placeholder(ml.group(1)):
+        if (ml := _BOLD_COLON_RE.match(sb)) and _ph(ml.group(1)):
             continue
-        if sc := re.sub(r"^(?:>[ \t]*)*(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?", "", s).strip():
+        if sc := re.sub(r"^(?:(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?)?", "", sb).strip():
             kept.append(sc)
     return "\n".join(kept).strip()
 
 def _sec_empty(text: str | None, min_words: int = 1) -> bool:
-    return text is None or contains_placeholder(text) or not (vis := extract_visible_prose(text)) or contains_placeholder(vis) or _wcount(vis) < min_words
+    return text is None or _ph(text) or not (vis := extract_visible_prose(text)) or _ph(vis) or _wcount(vis) < min_words
 
 def split_markdown_sections(text: str, level: int = 2) -> list[tuple[str, str]]:
     secs, title, buf = [], None, []
-    for _, ln, in_f in iter_non_fenced_lines(_blank_comments(text)):
+    for _, ln, in_f in _inf(_blank_comments(text)):
         if not in_f and (ph := _parse_atx(ln)) is not None:
             if ph[0] == level and ph[1]:
                 if title is not None:
@@ -272,6 +283,7 @@ def split_markdown_sections(text: str, level: int = 2) -> list[tuple[str, str]]:
     if title is not None:
         secs.append((title, buf))
     return [(t, "\n".join(lns).strip()) for t, lns in secs]
+_sms = split_markdown_sections
 
 def normalize_words_for_overlap(text: str) -> list[str]:
     for a, b in (("\u2019", "'"), ("\u2018", "'"), ("\u02bc", "'"), ("\u2032", "'"), ("\u201c", '"'), ("\u201d", '"'), ("\u2014", " "), ("\u2013", " ")):
@@ -314,9 +326,9 @@ def cmd_init(args: argparse.Namespace) -> int:
             return 1
         req = read_utf8(rf)
     p_root = Path(args.projects_dir).resolve()
-    p_dir = (p_root / slug).resolve()
-    if p_dir.parent != p_root or (p_dir.exists() and not args.force):
-        sys.stderr.write(f"Error: Cannot create {p_dir}.\n")
+    raw_p = p_root / slug
+    if raw_p.is_symlink() or (p_dir := raw_p.resolve()) != raw_p or (p_dir.exists() and not args.force):
+        sys.stderr.write(f"Error: Cannot create {raw_p}.\n")
         return 1
     tpl_dir = Path(args.templates_dir).resolve()
     tpls = ("STATE.md", "NOTES.md", "DECISIONS.md", "OPEN_QUESTIONS.md", "PROPOSALS.md", "SUMMARY.md")
@@ -325,40 +337,38 @@ def cmd_init(args: argparse.Namespace) -> int:
         return 1
     for sub in ("", "artifacts", "critiques", "revisions", "deliverables"):
         (p_dir / sub).mkdir(parents=True, exist_ok=True)
-    (p_dir / "request.md").write_text((req if req.endswith("\n") else req + "\n") if req else "", encoding="utf-8")
+    _w8(p_dir / "request.md", (req if req.endswith("\n") else req + "\n") if req else "")
     sf, ck = ("true" if args.spoiler_free else "false"), ("true" if args.chronology_known else "false")
     st = read_utf8(tpl_dir / "STATE.md")
     for k, v in (("<slug>", slug), ("<new-story|revise-draft|craft-diagnosis|compare-drafts>", args.mode), ("<unaided|interactive>", args.run_mode), ("Spoiler Free**: <false|true>", f"Spoiler Free**: {sf}"), ("Chronology Known**: <false|true>", f"Chronology Known**: {ck}"), ("<stage>", "01-brief-and-premise"), ("<k> / <max_rounds>", f"1 / {args.max_rounds}"), ("<concrete cold-resumable instruction>", MODE_NEXT_ACTIONS[args.mode])):
         st = st.replace(k, v)
-    if req.strip():
-        st = st.replace("- [ ] Verbatim request", "- [x] Verbatim request", 1)
-    (p_dir / "STATE.md").write_text(st, encoding="utf-8")
+    _w8(p_dir / "STATE.md", st.replace("- [ ] Verbatim request", "- [x] Verbatim request", 1) if req.strip() else st)
     pv = " ".join(req.strip().split()).replace("<", "[").replace(">", "]")
     pin = f'- **Verbatim Request**: "{(pv[:277] + "...") if len(pv) > 280 else pv}" (saved in `request.md`)' if pv else f"- **Verbatim Request**: Record prompt in `request.md` (`{args.mode}` mode)."
-    nt = read_utf8(tpl_dir / "NOTES.md")
-    nt = re.sub(r"- \*\*Verbatim Request\*\*: <[^>]+>", lambda _: pin, nt, count=1)
+    nt = re.sub(r"- \*\*Verbatim Request\*\*: <[^>]+>", lambda _: pin, read_utf8(tpl_dir / "NOTES.md"), count=1)
     nt = re.sub(r"- \*\*Hard Constraints[^:]*\*\*: <[^>]+>", "- **Hard Constraints & Must-Keep Elements**: Honor every explicit requirement in `request.md`, use plain English, and keep prior artifact versions.", nt, count=1)
     nt = re.sub(r"- <sensible default[^>]+>", f"- **Initial Operating Defaults**: `{args.mode}` / `{args.run_mode}` (`max_rounds: {args.max_rounds}`, `spoiler_free: {sf}`, `chronology_known: {ck}`).", nt, count=1)
-    (p_dir / "NOTES.md").write_text(nt, encoding="utf-8")
-    for name in tpls[2:]:
-        (p_dir / name).write_text(read_utf8(tpl_dir / name), encoding="utf-8")
+    _w8(p_dir / "NOTES.md", nt)
+    for n in tpls[2:]:
+        _w8(p_dir / n, read_utf8(tpl_dir / n))
     print(f"Initialized '{slug}' ({args.mode}, {args.run_mode}) at {p_dir}")
     return 0
 
 def parse_state_fields(state_text: str) -> dict[str, str]:
     flds = {}
-    for _, ln, in_f in iter_non_fenced_lines(_blank_comments(state_text)):
+    for _, ln, in_f in _inf(_blank_comments(state_text)):
         if in_f:
             continue
         if re.match(r"^[ \t]{0,3}##+[ \t]+", ln):
             break
-        if mb := re.match(r"^\s*[-*+]\s*(?:\*\*([^*:]+?):?\*\*|__([^_:]+?):?__)\s*:?\s*(.*?)\s*$", ln):
+        if mb := re.match(r"^\s*[-*+]\s*(?:\*\*([^*:]+?):?\*\*|__([^_:]+?):?__)\s*:?\s*(.*)$", ln):
             flds[re.sub(r"[\s-]+", "_", (mb.group(1) or mb.group(2) or "").strip().lower())] = unwrap_outer_backticks(mb.group(3))
-        elif mt := re.match(r"^\s*\|\s*\*?\*?([^|*:]+?):?\*?\*?\s*\|\s*([^|]*?)\s*\|\s*$", ln):
-            kr, vr = mt.group(1).strip(), mt.group(2).strip()
-            if not re.fullmatch(r"[-: ]+", kr) and kr.lower() not in ("field", "key", "property"):
-                flds[re.sub(r"[\s-]+", "_", kr.lower())] = unwrap_outer_backticks(vr)
-        elif (mk := re.match(r"^\s*([A-Za-z][A-Za-z0-9 _-]{1,40})\s*:\s*(.+?)\s*$", ln)) and not ln.lstrip().startswith("#"):
+        elif mt := re.match(r"^\s*\|([^|]+)\|([^|]*)\|\s*$", ln):
+            kr = re.sub(r"^\*{1,2}|\*{1,2}$", "", mt.group(1).strip())
+            kr = (kr[:-1] if kr.endswith(":") else kr).strip()
+            if kr and "*" not in kr and ":" not in kr and not re.fullmatch(r"[-: ]+", kr) and kr.lower() not in ("field", "key", "property"):
+                flds[re.sub(r"[\s-]+", "_", kr.lower())] = unwrap_outer_backticks(mt.group(2))
+        elif (mk := re.match(r"^\s*([A-Za-z][A-Za-z0-9 _-]{1,40})\s*:\s*(.+)$", ln)) and not ln.lstrip().startswith("#") and mk.group(2).strip():
             flds.setdefault(re.sub(r"[\s-]+", "_", mk.group(1).strip().lower()), unwrap_outer_backticks(mk.group(2)))
     return flds
 
@@ -368,30 +378,34 @@ def _reg_stale(stale: set[str], raw_tok: str) -> None:
         if m := ARTIFACT_VER_RE.match(base):
             stale.add(m.group("stem").lower())
 
+_VP = r"(?<![A-Za-z0-9_./-])[A-Za-z0-9_./-]+-v\d+"
+
 def parse_stale_set(state_text: str) -> set[str]:
     stale: set[str] = set()
-    for t, body in split_markdown_sections(state_text, 2):
+    for t, body in _sms(state_text, 2):
         if "stale" in t.lower():
-            for rln in body.splitlines():
+            for _, rln, inf in _inf(body):
+                if inf:
+                    continue
                 ln = rln.strip()
                 if not ln or ln.startswith("| ---") or re.match(r"^\|\s*(?:file|artifact|role)\b", ln, RI):
                     continue
                 cl = re.sub(r"^[-*+]\s*", "", ln).strip()
                 if not re.fullmatch(r"(?:none|\(none\)|n/a|0|no stale artifacts\.?|—|-)", cl, RI):
-                    for tok in (re.findall(r"`([^`]+)`", cl) or re.findall(r"[A-Za-z0-9_./-]+-v\d+[A-Za-z0-9_.-]*", cl) or ([cl] if cl and not contains_placeholder(cl) else [])):
+                    for tok in (re.findall(r"`([^`]+)`", cl) or re.findall(_VP + r"[A-Za-z0-9_.-]*", cl) or ([cl] if cl and not _ph(cl) else [])):
                         _reg_stale(stale, tok)
     return stale
 
 def parse_active_artifact_rows(state_text: str):
     rows = []
-    for t, body in split_markdown_sections(state_text, 2):
+    for t, body in _sms(state_text, 2):
         if "active artifact" in t.lower():
-            for rln in body.splitlines():
-                if (ln := rln.strip()).startswith("|"):
+            for _, rln, inf in _inf(body):
+                if not inf and (ln := rln.strip()).startswith("|"):
                     cs = _split_row(ln)
                     if len(cs) >= 2 and not all(re.fullmatch(r"[-: ]*", c) for c in cs) and not (cs[0].lower() in ("role", "artifact", "stage") and "file" in cs[1].lower()):
                         if (act := unwrap_outer_backticks(cs[1])) and act not in ("—", "-"):
-                            rows.append((act, re.findall(r"[A-Za-z0-9_./-]+-v\d+(?:-(?:part|ep|ch|act)\d+)?\.[A-Za-z0-9]+", cs[2] if len(cs) >= 3 else ""), cs[3].lower() if len(cs) >= 4 else "active"))
+                            rows.append((act, re.findall(_VP + r"(?:-(?:part|ep|ch|act)\d+)?\.[A-Za-z0-9]+", cs[2] if len(cs) >= 3 else ""), cs[3].lower() if len(cs) >= 4 else "active"))
     return rows
 
 def evaluate_status(p_dir: Path, slug: str) -> dict[str, Any]:
@@ -413,43 +427,44 @@ def evaluate_status(p_dir: Path, slug: str) -> dict[str, Any]:
             errs.append("STATE.md is empty.")
         flds = parse_state_fields(st_txt)
         arch = flds.get("archived_historical_run", "").lower() == "true"
-        if (pv := flds.get("project")) is not None and (contains_placeholder(pv) or pv != slug):
+        if (pv := flds.get("project")) is not None and (_ph(pv) or pv != slug):
             errs.append(f"STATE.md 'Project' {pv!r} mismatches {slug!r}.")
         mode = flds.get("workflow_mode", flds.get("mode", ""))
-        if not mode or contains_placeholder(mode) or mode not in VALID_MODES:
+        if not mode or _ph(mode) or mode not in VALID_MODES:
             errs.append("STATE.md invalid 'Workflow Mode'.")
-            mode = "" if contains_placeholder(mode) else mode
-        if (rm := flds.get("run_mode", "")) not in VALID_RUN_MODES or contains_placeholder(rm):
+            mode = "" if _ph(mode) else mode
+        if (rm := flds.get("run_mode", "")) not in VALID_RUN_MODES or _ph(rm):
             errs.append("STATE.md invalid 'Run Mode'.")
         for fk, lbl in (("spoiler_free", "Spoiler Free"), ("chronology_known", "Chronology Known")):
             if fk in flds:
                 rb = flds[fk].strip().lower()
-                if contains_placeholder(rb) or rb not in ("true", "false"):
+                if _ph(rb) or rb not in ("true", "false"):
                     errs.append(f"STATE.md '{lbl}' must be boolean.")
                 elif fk == "spoiler_free":
                     sf = rb == "true"
                 else:
                     ck = rb == "true"
         stage = flds.get("current_stage", flds.get("stage", ""))
-        if not stage or contains_placeholder(stage):
+        if not stage or _ph(stage):
             errs.append("STATE.md missing 'Current Stage'.")
             stage = ""
         rr = flds.get("iteration_round", flds.get("round", ""))
-        if not rr or contains_placeholder(rr) or not (mr := re.match(r"^\s*(?:round\s+)?(\d+)\s*(?:/|of)\s*(\d+)\s*$", rr, RI)):
+        if not rr or _ph(rr) or not (mr := re.match(r"^\s*(?:round\s+)?(\d+)\s*(?:/|of)\s*(\d+)\s*$", rr, RI)):
             errs.append("STATE.md malformed 'Iteration Round'.")
         else:
             rnd, max_r = int(mr.group(1)), int(mr.group(2))
             if max_r < 1 or not (1 <= rnd <= max_r):
                 errs.append(f"STATE.md 'Iteration Round' {rnd}/{max_r} out of bounds.")
-        if len((na := flds.get("next_action", "")).strip()) < 3 or contains_placeholder(na):
+        if len((na := flds.get("next_action", "")).strip()) < 3 or _ph(na):
             errs.append("STATE.md missing 'Next Action'.")
         stale = parse_stale_set(st_txt)
-        st_secs = [t.lower() for t, _ in split_markdown_sections(st_txt, 2)]
+        st_secs = [t.lower() for t, _ in _sms(st_txt, 2)]
         warns.extend(f"STATE.md missing '{es}' section." for es in ("active artifact", "stale artifact", "readiness") if not any(es in t for t in st_secs))
     if not np.is_file():
-        errs.append("Missing NOTES.md.")
+        if not arch:
+            errs.append("Missing NOTES.md.")
     elif (nt := _try_read(np, errs, "NOTES.md")) is not None:
-        ns = split_markdown_sections(nt, 2)
+        ns = _sms(nt, 2)
         if _sec_empty(_find_sec(ns, "pinned", "hard constraint", "constraints"), 2):
             errs.append("NOTES.md missing 'Pinned Request & Hard Constraints'.")
         if _sec_empty(_find_sec(ns, "assumption"), 2):
@@ -475,14 +490,14 @@ def evaluate_status(p_dir: Path, slug: str) -> dict[str, Any]:
     exp_up: dict[str, set[str]] = {}
     if st_txt:
         for ar, dlist, rstat in parse_active_artifact_rows(st_txt):
-            if contains_placeholder(ar):
+            if _ph(ar):
                 errs.append("STATE.md active artifact placeholder.")
                 continue
             rst = "stale" in rstat
             if rst:
                 _reg_stale(stale, ar)
-            cand = (p_dir / ar) if (p_dir / ar).exists() else (art_dir / ar)
-            if not _in_root(p_res, cand) or not cand.exists():
+            cand = (p_dir / ar) if (p_dir / ar).is_file() else (art_dir / ar)
+            if not _in_root(p_res, cand) or not cand.is_file():
                 errs.append(f"Active artifact invalid: {ar}")
                 continue
             ab, ma = cand.name.lower(), ARTIFACT_VER_RE.match(cand.name)
@@ -500,7 +515,7 @@ def evaluate_status(p_dir: Path, slug: str) -> dict[str, Any]:
                 gk, vn = (ma.group("stem").lower(), (ma.group("part") or "").lower(), ma.group("ext").lower()), int(ma.group("ver"))
                 if (km := max(grp.get(gk, {vn: cand}))) > vn:
                     _flg(f"STATE.md lists {cand.name}, newer v{km} exists.")
-            for dr in dlist:
+            for dr in ([] if arch else dlist):
                 db = os.path.basename(dr)
                 exp_up.setdefault(ab, set()).add(db.lower())
                 dp = next((p for p in (p_dir / dr, art_dir / dr, art_dir / db) if p.exists()), p_dir / dr)
@@ -529,8 +544,15 @@ def evaluate_status(p_dir: Path, slug: str) -> dict[str, Any]:
                         errs.append(em)
     return _ret()
 
+def _proj_dir(projects_dir: str, slug: str) -> Path | None:
+    if not validate_slug(slug):
+        return None
+    raw = Path(projects_dir).resolve() / slug
+    return pd if (not raw.is_symlink() and (pd := raw.resolve()) == raw) else None
+
 def cmd_status(args: argparse.Namespace) -> int:
-    info = evaluate_status(Path(args.projects_dir).resolve() / args.slug, args.slug)
+    pd = _proj_dir(args.projects_dir, args.slug)
+    info = evaluate_status(pd, args.slug) if pd else {"ok": False, "slug": args.slug, "mode": "", "stage": "", "round": 0, "max_rounds": 0, "errors": [f"Invalid project slug: {args.slug!r}"], "warnings": []}
     pl = {k: info[k] for k in ("ok", "slug", "mode", "stage", "round", "max_rounds", "errors", "warnings")}
     if args.json:
         print(json.dumps(pl, indent=2))
@@ -543,48 +565,68 @@ def cmd_status(args: argparse.Namespace) -> int:
 VACATED_SENTINEL = "\x00VACATED_LINE\x00"
 VERIFY_HEADING_RE = RX(r"^##\s+Verify\s*:?\s*$", RI)
 
-def _is_open_delim(t: str, i: int) -> bool:
-    return t[i] in "\u201c\u2018" or (t[i] in "*_\"'" and (i == 0 or t[i - 1] in " \t\n([{\u2014\u2013-*_"))
+def _is_open_delim(pc: str, ppc: str) -> bool:
+    return pc in "\u201c\u2018" or (pc in "*_\"'" and (not ppc or ppc in " \t\n([{\u2014\u2013-*_"))
 
 def _is_close_delim(t: str, i: int) -> bool:
     return t[i] in "\u201d\u2019" or (t[i] in "*_\"'" and (i + 1 >= len(t) or t[i + 1] in " \t\n.,;:!?)]}\u2014\u2013-*_\"'\u201d\u2019"))
 
 def _strip_span(txt: str, ps: str, fl: int = 0, et: str = "") -> str:
-    pat, cur, pos = RX(rf"([ \t]*)(?:{ps})([ \t]*)", fl), txt, 0
-    while True:
-        if et:
-            if (cp := cur.find(et, pos)) == -1:
-                break
-            lim = cp + len(et)
-            while lim < len(cur) and cur[lim] in " \t":
-                lim += 1
-            if not (m := pat.search(cur, 0, lim)):
-                pos = cp + len(et)
-                continue
-        elif not (m := pat.search(cur, pos)):
-            break
-        s, e, lw, rw = m.start(), m.end(), bool(m.group(1)), bool(m.group(2))
-        pc, nc = (cur[s - 1] if s > 0 else ""), (cur[e] if e < len(cur) else "")
-        rp = "" if (pc in ("", "\n") or nc in ("", "\n") or nc in ".,;:!?)]}" or pc in "([{") else " " if (lw and rw) else "" if ((not rw and nc and _is_close_delim(cur, e)) or (not lw and pc and _is_open_delim(cur, s - 1))) else (" " if (lw or rw) else "")
-        cur, pos = cur[:s] + rp + cur[e:], max(0, s - 1)
-    return cur
+    n, spans = len(txt), []
+    if et == "-->":
+        pos = 0
+        while (os_ := txt.find("<!--", pos)) != -1 and (ce := txt.find("-->", os_ + 4)) != -1:
+            spans.append((os_, ce + 3))
+            pos = ce + 3
+    else:
+        spans = [(m.start(), m.end()) for m in RX(ps, fl).finditer(txt)]
+    if not spans:
+        return txt
+    mrg, pb = [], 0
+    for a, b in spans:
+        s, e = a, b
+        while s > pb and txt[s - 1] in " \t":
+            s -= 1
+        while e < n and txt[e] in " \t":
+            e += 1
+        lw, rw, pb = s < a, e > b, b
+        if mrg and s <= mrg[-1][1]:
+            ps_, _, plw, prw, pmw = mrg[-1]
+            mrg[-1] = (ps_, e, plw, rw, pmw or prw or lw)
+        else:
+            mrg.append((s, e, lw, rw, False))
+    out, cur = [], 0
+    for s, e, lw, rw, mw in mrg:
+        ls = (cur if cur == 0 or txt[cur - 1] == "\n" else -1) if (nl := txt.rfind("\n", cur, s)) == -1 else nl + 1
+        if ls != -1 and (pm := txt[ls:s].strip(" \t")) in ("*", "**", "_", "__") and txt[e:(le := n if (nr := txt.find("\n", e)) == -1 else nr)].strip(" \t") == pm:
+            s, e = ls, le
+        if s > cur:
+            out.append(txt[cur:s])
+        tl = ("".join(out[-2:]))[-2:]
+        pc, ppc, nc = (tl[-1] if tl else ""), (tl[-2] if len(tl) >= 2 else ""), (txt[e] if e < n else "")
+        rp = VACATED_SENTINEL if (pc in ("", "\n") and nc in ("", "\n")) else "" if (pc in ("", "\n") or nc in ("", "\n") or nc in ".,;:!?)]}" or pc in "([{") else " " if (lw and rw) else "" if ((not rw and nc and _is_close_delim(txt, e)) or (not lw and pc and _is_open_delim(pc, ppc))) else (" " if (lw or rw or mw) else "")
+        if rp:
+            out.append(rp)
+        cur = e
+    if cur < n:
+        out.append(txt[cur:])
+    return "".join(out)
 
 def clean_view_text(raw_text: str) -> str:
-    t = raw_text.replace("\r\n", "\n").replace("\r", "\n")
-    if "<!--" in t and (lc := t.rfind("-->")) != -1:
-        ce = len(t) if (nl := t.find("\n", lc + 3)) == -1 else nl
-        t = _strip_span(re.sub(rf"(?m)^[ \t]*(?:(?:{HTML_COMMENT_PAT}|{FROM_TAG_PAT})[ \t]*)+$", VACATED_SENTINEL, t[:ce], flags=RI), HTML_COMMENT_PAT, et="-->") + t[ce:]
+    t = _nl(raw_text)
+    if "<!--" in t and "-->" in t:
+        t = _strip_span(t, HTML_COMMENT_PAT, et="-->")
     if "]" in t:
-        t = _strip_span(re.sub(rf"(?m)^[ \t]*(?:{FROM_TAG_PAT}[ \t]*)+$", VACATED_SENTINEL, t, flags=RI), FROM_TAG_PAT, fl=RI)
+        t = _strip_span(t, FROM_TAG_PAT, fl=RI)
     cln = []
     for rln in t.split("\n"):
         if rln != VACATED_SENTINEL:
             if not rln.strip():
                 cln.append("")
-            elif (ln := (_strip_span(rln, FROM_TAG_PAT, fl=RI) if "]" in rln else rln).rstrip(" \t")).strip() not in ("", "*", "**", "_", "__"):
+            elif (ln := (_strip_span(rln, FROM_TAG_PAT, fl=RI) if "]" in rln else rln).rstrip(" \t")).strip() not in (VACATED_SENTINEL, "", "*", "**", "_", "__"):
                 cln.append(ln)
     kept, iv = [], False
-    for _, ln, inf in iter_non_fenced_lines("\n".join(cln)):
+    for _, ln, inf in _inf("\n".join(cln)):
         st = ln.strip()
         if not inf and VERIFY_HEADING_RE.match(st):
             iv = True
@@ -606,7 +648,7 @@ def cmd_clean_view(args: argparse.Namespace) -> int:
     if args.output:
         op = Path(args.output)
         op.parent.mkdir(parents=True, exist_ok=True)
-        op.write_text(cl, encoding="utf-8")
+        _w8(op, cl)
     else:
         sys.stdout.write(cl)
     return 0
@@ -622,7 +664,7 @@ def _load_guide(root: Path) -> dict[str, str]:
     mp = {}
     for ln in txt.splitlines():
         if (s := ln.strip()).startswith("|") and len(cs := _split_row(s)) >= 2 and not all(re.fullmatch(r"[-: ]*", c) for c in cs):
-            tk = re.sub(r"\s+", " ", re.sub(r"[`*_\"']", "", cs[0]).strip().lower())
+            tk = _ws1(re.sub(r"[`*_\"']", "", cs[0]).strip().lower())
             if tk and len(cs[1].strip()) >= 15 and tk not in ("term", "jargon", "internal term"):
                 mp[tk] = cs[1].strip()
     return mp
@@ -656,19 +698,29 @@ def collect_jargon_targets(raw_paths: list[str]):
     return tgts, errs
 
 def scan_file_for_jargon(fp: Path, disp: str, gmap: dict[str, str] | None = None):
-    gd, txt, cands = gmap or {}, read_utf8(fp).replace("\r\n", "\n").replace("\r", "\n"), []
+    gd, txt, cands = gmap or {}, _nl(read_utf8(fp)), []
+    lo = txt.lower()
     for ri, (als, pat, sug) in enumerate(JARGON_RULES):
+        tk = next((t for a in als for t in re.findall(r"[a-z]+", a) if all(t in x for x in als)), "")
+        if tk and tk not in lo:
+            continue
+        rc: dict[str, tuple[str, str]] = {}
         for m in pat.finditer(txt):
-            ds = re.sub(r"\s+", " ", m.group(0)).strip()
-            nt = re.sub(r"[\s>_-]+", " ", re.sub(rf"{_QF}+", "", ds).strip().lower())
-            gh = gd.get(nt) or next((gd[a] for a in als if a in gd), None)
-            cands.append((m.start(), m.end(), ri, ds, f"{sug} (Guide: {gh})" if gh else sug))
+            if (it := rc.get(rw := m.group(0))) is None:
+                ds = _ws1(rw).strip()
+                nt = re.sub(r"[\s>_-]+", " ", re.sub(rf"{_QF}+", "", ds).strip().lower())
+                gh = gd.get(nt) or next((gd[a] for a in als if a in gd), None)
+                it = rc[rw] = (ds, f"{sug} (Guide: {gh})" if gh else sug)
+            cands.append((m.start(), m.end(), ri, it[0], it[1]))
     cands.sort(key=lambda x: (-(x[1] - x[0]), x[0], x[2]))
-    acc = []
+    nls, sts, eds, acc = [m.start() for m in re.finditer("\n", txt)], [], [], []
     for s, e, _, tm, sg in cands:
-        if not any(s < ae and e > a_s for a_s, ae, _ in acc):
-            acc.append((s, e, {"file": disp, "line": 1 + txt.count("\n", 0, s), "term": tm, "suggestion": sg}))
-    return [x[2] for x in sorted(acc, key=lambda x: x[0])]
+        ix = bisect.bisect_left(sts, s)
+        if not ((ix > 0 and eds[ix - 1] > s) or (ix < len(sts) and sts[ix] < e)):
+            sts.insert(ix, s)
+            eds.insert(ix, e)
+            acc.append((s, {"file": disp, "line": 1 + bisect.bisect_left(nls, s), "term": tm, "suggestion": sg}))
+    return [x[1] for x in sorted(acc, key=lambda x: x[0])]
 
 def cmd_check_jargon(args: argparse.Namespace) -> int:
     tgts, perrs = collect_jargon_targets(args.paths)
@@ -705,7 +757,7 @@ DECISION_HEADER_RE = RX(r"^Decision\s+(\d+)\b(?:\s*[:\u2014\u2013-]\s*(.*))?$", 
 
 def _extract_tables(sec: str):
     tbls, cur = [], []
-    for _, ln, inf in iter_non_fenced_lines(_blank_comments(sec)):
+    for _, ln, inf in _inf(_blank_comments(sec)):
         s = ln.strip()
         if not inf and s.startswith("|") and s.count("|") >= 3:
             cur.append(_split_row(s))
@@ -719,15 +771,16 @@ def _extract_tables(sec: str):
 
 def _sole_prop(c: str, np: int) -> int:
     ps = {int(x) for x in re.findall(r"\bproposal\s+(\d+)\b", c, RI)}
-    p = next(iter(ps)) if (len(ps) == 1 and not re.search(r"\bhybrid\b", c, RI) and not contains_placeholder(c)) else 0
+    p = next(iter(ps)) if (len(ps) == 1 and not re.search(r"\bhybrid\b", c, RI) and not _ph(c)) else 0
     return p if 1 <= p <= np else 0
 
 def _valid_cmp_table(sec: str, np: int) -> bool:
     if np < 2:
         return False
     meta = {"notes", "note", "coordinates", "design-space coordinates", "axes", "axis coordinates", "baseline", "default"}
+    _cn = lambda s: _ws1(re.sub(r"[`*_~]+", "", s).lower()).strip()
     for t in _extract_tables(sec):
-        if len(t) < 3 or len(t[0]) < 3 or len(t[1]) != len(t[0]) or contains_placeholder(t[0][0]) or not all(re.fullmatch(r":?-+:?", c.replace(" ", "")) for c in t[1]):
+        if len(t) < 3 or len(t[0]) < 3 or len(t[1]) != len(t[0]) or _ph(t[0][0]) or not all(re.fullmatch(r":?-+:?", c.strip()) for c in t[1]):
             continue
         hdr, rows = t[0], t[2:]
         if any(re.search(r"\bproposal\s+\d+\b", c, RI) for c in hdr[1:]):
@@ -740,15 +793,15 @@ def _valid_cmp_table(sec: str, np: int) -> bool:
                     pc[pn] = ci
             if len(pc) == np:
                 rc, mci = [pc[i] for i in range(1, np + 1)], max(pc.values())
-                if len({re.sub(r"\s+", " ", r[0].strip().lower()) for r in rows if len(r) > mci and not contains_placeholder(r[0]) and not any(contains_placeholder(r[c]) for c in rc)}) >= 4:
+                if len({_cn(r[0]) for r in rows if len(r) > mci and not _ph(r[0]) and not any(_ph(r[c]) for c in rc)}) >= 4:
                     return True
         else:
-            cc = [ci for ci in range(1, len(hdr)) if not contains_placeholder(hdr[ci]) and re.sub(r"\s+", " ", re.sub(r"[`*_]", "", hdr[ci].lower())).strip() not in meta]
-            if len(cc) >= 4 and len({re.sub(r"\s+", " ", hdr[c].lower()).strip() for c in cc}) >= 4:
+            cc = [ci for ci in range(1, len(hdr)) if not _ph(hdr[ci]) and _cn(hdr[ci]) not in meta]
+            if len(cc) >= 4 and len({_cn(hdr[c]) for c in cc}) >= 4:
                 mci, pr = max(cc), {}
                 for ri, r in enumerate(rows):
                     if r and (pn := _sole_prop(r[0], np)):
-                        if pn in pr or len(r) <= mci or any(contains_placeholder(r[c]) for c in cc):
+                        if pn in pr or len(r) <= mci or any(_ph(r[c]) for c in cc):
                             pr = {}
                             break
                         pr[pn] = ri
@@ -758,8 +811,8 @@ def _valid_cmp_table(sec: str, np: int) -> bool:
 
 def _extract_subblocks(body: str):
     cl = _blank_comments(body)
-    blks = split_markdown_sections(cl, 3) + split_markdown_sections(cl, 4)
-    lns, i = [ln for _, ln, inf in iter_non_fenced_lines(cl) if not inf], 0
+    blks = _sms(cl, 3) + _sms(cl, 4)
+    lns, i = [ln for _, ln, inf in _inf(cl) if not inf], 0
     while i < len(lns):
         if m := re.match(r"^\s*(?:[-*+]\s*)?(?:\*\*([^*]+?):?\*\*|__([^_]+?):?__)\s*:?\s*(.*)$", lns[i]):
             lb, iv = (m.group(1) or m.group(2) or "").strip(), m.group(3).strip()
@@ -779,17 +832,17 @@ def _extract_subblocks(body: str):
 
 def _norm_coords(raw: str) -> str:
     cr = _blank_comments(raw).strip()
-    if not cr or contains_placeholder(cr) or not (sgs := [s.strip() for s in re.split(r"[;|,]+", cr) if s.strip()]):
+    if not cr or _ph(cr) or not (sgs := [s.strip() for s in re.split(r"[;|,]+", cr) if s.strip()]):
         return ""
     pts, sk = [], set()
     for sg in sgs:
-        cs = re.sub(r"\s+", " ", re.sub(r"[`*_]+", "", sg)).strip()
-        if not cs or contains_placeholder(cs):
+        cs = _ws1(re.sub(r"[`*_]+", "", sg)).strip()
+        if not cs or _ph(cs):
             return ""
         if re.search(r"[:=]", sg):
             kv = re.split(r"[:=]", cs, maxsplit=1)
             k, v = kv[0].strip().lower(), (kv[1].strip().lower() if len(kv) == 2 else "")
-            if not k or not v or k in sk or contains_placeholder(k) or contains_placeholder(v):
+            if not k or not v or k in sk or _ph(k) or _ph(v):
                 return ""
             sk.add(k)
             pts.append(f"{k}={v}")
@@ -798,11 +851,11 @@ def _norm_coords(raw: str) -> str:
     return "; ".join(sorted(pts) if len(pts) > 1 else pts)
 
 def _has_hybrid(ptxt: str) -> bool:
-    nfl = [(ln, inf) for _, ln, inf in iter_non_fenced_lines(_blank_comments(ptxt, drop_fences=True))]
+    nfl = [(ln, inf) for _, ln, inf in _inf(_blank_comments(ptxt, drop_fences=True))]
     for idx, (ln, inf) in enumerate(nfl):
         if inf:
             continue
-        if (mh := re.match(r"^[ \t]{0,3}(#{2,4})[ \t]+(.+?)[ \t]*$", ln)) and re.search(r"\bHybrid\b", mh.group(2), RI) and not PROPOSAL_HEADER_RE.match(mh.group(2).strip()):
+        if (mh := re.match(r"^[ \t]{0,3}(#{2,4})[ \t]+(.+)$", ln)) and re.search(r"\bHybrid\b", mh.group(2), RI) and not PROPOSAL_HEADER_RE.match(mh.group(2).strip()):
             stp, bl = RX(rf"^[ \t]{{0,3}}#{{1,{len(mh.group(1))}}}[ \t]+"), []
             for nx, nf in nfl[idx + 1:]:
                 if not nf and stp.match(nx):
@@ -810,7 +863,7 @@ def _has_hybrid(ptxt: str) -> bool:
                 bl.append(nx)
             if not _sec_empty("\n".join(bl), 8):
                 return True
-        if mb := re.match(r"^[ \t]*[-*+]?[ \t]*(?:\*\*|__)Hybrid(?:\s+(?:Option|Proposal|Path|Synthesis))?:?(?:\*\*|__)[ \t]*:?[ \t]*(.*)$", ln, RI):
+        if mb := re.match(r"^[ \t]*(?:[-*+][ \t]*)?(?:\*\*|__)Hybrid(?:\s+(?:Option|Proposal|Path|Synthesis))?:?(?:\*\*|__)[ \t]*:?[ \t]*(.*)$", ln, RI):
             pts = [mb.group(1).strip()] if mb.group(1).strip() else []
             for nx, nf in nfl[idx + 1:]:
                 if not nf and (not nx.strip() or re.match(r"^[ \t]*(?:#{1,6}[ \t]+|[-*+][ \t]*(?:\*\*|__))", nx)):
@@ -822,48 +875,71 @@ def _has_hybrid(ptxt: str) -> bool:
     return False
 
 _REJ_V = r"(?:falls?\s+short|weakens?|loses?|sacrifices?|crowds?\s+out|delays?|dilutes?|blunts?|lacks?|misses?|trades?\s+away|flattens?|buries|undercuts?|splits?|stalls?|sidelines?|shifts?\s+(?:attention|focus)\s+(?:onto|away)|keeps?\s+[^.!?;]{1,45}?\b(?:cool|cooler|flat|distant|slow|passive|procedural))"
-_REJ_S = r"(?:(?:was|is|were|would\s+be)\s+)?(?:not\s+(?:chosen|selected|recommended|picked)|rejected|ruled\s+out|passed\s+over|turned\s+down)"
-_REJ_PRED_RE = RX(rf"\b(?:why\s+not|{_REJ_S}|{_REJ_V})\b", RI)
+_REJ_A = r"rejected|ruled\s+out|passed\s+over|turned\s+down"
+_REJ_S = rf"(?:(?:was|is|were|would\s+be)\s+)?(?:not\s+(?:chosen|selected|recommended|picked)|{_REJ_A})"
+_DID_N = r"(?:did\s+not|didn['\u2019]t)\s+(?:choose|select|pick|recommend)"
+_REJ_PRED_RE = RX(rf"\b(?:why\s+not|{_DID_N}|{_REJ_S}|{_REJ_V})\b", RI)
 _INST_H = r"\bwhen\s+(?:to|you\s+should|a\s+writer\s+should|a\s+human\s+should)\s+(?:pick|choose|prefer|select|use|opt\s+for)\b|\b(?:pick|choose|prefer|select)\s+an?\s+alternative\b|\balternative\s+fit\b|\binstead\s+if\b"
 _INSTEAD_HDR_RE = RX(rf"(?:{_INST_H})", RI)
 _INSTEAD_CL_RE = RX(rf"(?:{_INST_H}|\b(?:pick|choose|prefer|select|use|opt\s+for|go\s+with)\s+proposal\s+\d+(?:\s+instead)?(?:\s+(?:if|when|for|whenever|where))?\b|\bbetter\s+(?:fit|choice|option|path)\s+(?:if|when|for)\b|\bif\s+you\s+(?:prefer|want|prioritize|value|need)\b|\bif\s+your\s+(?:priority|goal|aim|preference)\b)", RI)
+_NEG_ACT_RE = RX(r"\b(?:(?:did|do|would|should)(?:\s+not|n['\u2019]t)|never|not)\s+(?:pick|choose|prefer|select|use|opt\s+for|go\s+with)\s+(?:pure\s+)?proposal\s+\d+\b", RI)
+_is_instead = lambda s: bool(_INSTEAD_CL_RE.search(_NEG_ACT_RE.sub(" ", _EM_TRIM_RE.sub("", s))))
 _REC_LEAD_RE = RX(r"(?:\brecommended\s+(?:path|choice|proposal|option|direction|approach)\b|\bprimary\s+(?:recommendation|choice|path)\b|\bwe\s+recommend\b|\bour\s+recommendation\b|\bproposal\s+\d+\b[^.!?\n]{0,40}\b(?:wins|is\s+recommended|gives\s+the\s+strongest|is\s+the\s+strongest|best\s+serves)\b)", RI)
 _WHYNOT_HDR_RE = RX(r"\b(?:why\s+not|not\s+chosen|not\s+selected|not\s+recommended|alternatives?\s+rejected|rejected\s+alternatives?|why\s+the\s+other\s+proposals?|why\s+proposal\s+\d+\s+was\s+(?:not|rejected))\b", RI)
-_TAUT_REJ_RE = RX(rf"^\s*(?:proposal\s+\d+\s+)?(?:it\s+|this\s+(?:option|path|proposal)\s+|they\s+|both\s+)?{_REJ_S}(?:\s+as\s+(?:the\s+)?primary(?:\s+(?:recommendation|choice|path|option|proposals?))?)?[.\s!]*$", RI)
+_OV = r"over|instead\s+of|rather\s+than"
+_T_OBJ = r"(?:pure\s+)?(?:proposal\s+\d+|it|this\s+(?:option|path|proposal)|them|both)"
+_T_PRI = r"(?:as|for)\s+(?:(?:the|our|my|a)\s+)?primary(?:\s+(?:recommendation|choice|path|option|proposals?|slot|spot|role))?"
+_T_TGT = r"(?:(?:pure\s+)?proposal\s+\d+|(?:the\s+)?hybrid(?:\s+(?:option|path|proposal))?)"
+_T_SUF = rf"(?:\s+{_T_PRI}|\s+(?:{_OV}|in\s+favor\s+of|for)\s+{_T_TGT})*[.\s!]*$"
+_TAUT_REJ_RE = RX(rf"^\s*(?:(?:(?:pure\s+)?proposal\s+\d+\s+)?(?:it\s+|this\s+(?:option|path|proposal)\s+|they\s+|both\s+)?{_REJ_S}|(?:we|i)\s+(?:{_DID_N}|{_REJ_A})\s+{_T_OBJ}|(?:(?:we|i)\s+(?:chose|picked|selected|preferred|recommended|went\s+with)\s+{_T_TGT}|{_T_TGT}\s+(?:was|is)\s+(?:chosen|picked|selected|preferred|recommended))\s+(?:(?:{_OV})\s+{_T_OBJ}|{_T_PRI})){_T_SUF}", RI)
 _PLIST_PAT = r"proposals?\s+\d+(?:'s)?(?:\s*(?:,|and|or|&)\s*(?:proposals?\s+)?\d+(?:'s)?)*"
-_FOIL_RE = RX(rf"\b(?:unlike|compared\s+(?:to|with)|in\s+contrast\s+to|as\s+opposed\s+to|combining)\s+{_PLIST_PAT}\b|\b(?:recommend|choose|pick|prefer|select|favor|wins?)\b[^.!?;]*?\b(?:over|rather\s+than|instead\s+of|against)\s+{_PLIST_PAT}", RI)
-_GRP_REJ_RE = RX(rf"\b(?:we\s+(?:rejected|ruled\s+out|passed\s+over|turned\s+down|did\s+not\s+(?:choose|select|pick|recommend))|proposals?\s+\d+(?:\s*(?:,|and|&)\s*(?:proposals?\s+)?\d+)+\s+{_REJ_S})[^.!?;]*?(?:\b(?:because|since|as)\b|:)\s*(.+)$", RI)
+_FOIL1_RE = RX(rf"\b(?:unlike|compared\s+(?:to|with)|in\s+contrast\s+to|as\s+opposed\s+to|combining)\s+{_PLIST_PAT}\b", RI)
+_FOIL2_L, _FOIL2_R = RX(r"\b(?:recommend|choose|pick|prefer|select|favor|wins?)\b", RI), RX(rf"\b(?:{_OV}|against)\s+{_PLIST_PAT}", RI)
+_GRP_L = RX(rf"\b(?:we\s+(?:{_REJ_A}|{_DID_N})|proposals?\s+\d+(?:\s*(?:,|and|&)\s*(?:proposals?\s+)?\d+){{1,16}}\s+{_REJ_S})", RI)
+_GRP_R, _REJ_R1, _REJ_R2 = RX(r"(?:\b(?:because|since|as)\b|:)\s*", RI), RX(r"\b(?:because|since|as|for|by|due\s+to)\b\s+\w+", RI), RX(r"(?:\?\s*\w+|\b(?:because|since|as|for|by|:)\s*\w+)", RI)
+
+def _strip_foil(s: str) -> str:
+    if not _FOIL2_R.search(s := _FOIL1_RE.sub(" ", s)):
+        return s
+    out = []
+    for seg in re.split(r"([.!?;])", s):
+        i = 0
+        while (ml := _FOIL2_L.search(seg, i)) and (mr := _FOIL2_R.search(seg, ml.end())):
+            out.append(seg[i:ml.start()] + " ")
+            i = mr.end()
+        out.append(seg[i:])
+    return "".join(out)
 
 def _pnums(text: str, valid: list[int]) -> list[int]:
     return list(dict.fromkeys(int(x) for x in re.findall(r"\bProposal\s+(\d+)\b", text, RI) if int(x) in valid))
 
 def _clauses(text: str) -> list[str]:
-    return [c.strip() for c in re.split(r"(?<=[.!?])\s+|;\s+|,?\s+(?=(?:whereas|while|though|although)\b)|,\s+(?=(?:but|yet|however)\b)|(?<=,)\s+and\s+(?=(?:pure\s+)?proposal\s+\d+\b)|\s+[\u2014\u2013]\s+", text, flags=RI) if c.strip()]
+    return [c.strip() for c in re.split(r"(?<=[.!?]) |; |,? (?=(?:whereas|while|though|although)\b)|, (?=(?:but|yet|however)\b)|(?<=,) and (?=(?:pure )?proposal \d+\b)| [\u2014\u2013] ", _ws1(text), flags=RI) if c.strip()]
 
 def _rej_prop(clause: str, pn: int, in_wn: bool) -> bool:
-    cl = _FOIL_RE.sub(" ", clause).strip()
+    cl = _strip_foil(clause).strip()
     if not re.search(rf"\bProposal\s+{pn}\b", cl, RI) or _TAUT_REJ_RE.match(cl) or _wcount(cl) < 4:
         return False
     if in_wn and not _REC_LEAD_RE.search(cl):
         return True
-    mod = r"(?:\s*\([^)]*\))?(?:,\s*(?![^,]*\bproposal\s+\d+\b)[^,]{1,40},\s*|\s+(?:alone|on\s+its\s+own|by\s+itself|by\s+contrast|however|ultimately|as\s+(?:the\s+)?primary(?:\s+\w+)?))?"
-    return bool(
-        re.search(rf"\bProposal\s+{pn}\b{mod}\s+{_REJ_V}\b", cl, RI)
-        or re.search(rf"\bProposal\s+{pn}\b{mod}\s+(?:{_REJ_S}|falls?\s+short)\b[^.!?;]*?\b(?:because|since|as|for|by|due\s+to)\b\s+\w+", cl, RI)
-        or re.search(rf"\b(?:why\s+not|we\s+(?:rejected|ruled\s+out|passed\s+over|turned\s+down|did\s+not\s+(?:choose|select|pick|recommend)))\s+(?:pure\s+)?Proposal\s+{pn}\b(?!\s*(?:,|and|&|\bor\b)\s*(?:Proposal\s+)?\d+)[^.!?;]*?(?:\?\s*\w+|\b(?:because|since|as|for|by|:)\s*\w+)", cl, RI)
-    )
+    mod = r"(?:\s*\([^)]{1,60}\))?(?:,\s*(?![^,]*\bproposal\s+\d+\b)[^,]{1,40},\s*|\s+(?:alone|on\s+its\s+own|by\s+itself|by\s+contrast|however|ultimately|as\s+(?:the\s+)?primary(?:\s+\w+)?))?"
+    if re.search(rf"\bProposal\s+{pn}\b{mod}\s+{_REJ_V}\b", cl, RI):
+        return True
+    p1 = RX(rf"\bProposal\s+{pn}\b{mod}\s+(?:{_REJ_S}|falls?\s+short)\b", RI)
+    p2 = RX(rf"\b(?:why\s+not|we\s+(?:{_REJ_A}|{_DID_N}))\s+(?:pure\s+)?Proposal\s+{pn}\b(?!\s*(?:,|and|&|\bor\b)\s*(?:Proposal\s+)?\d+)", RI)
+    return any(((m1 := p1.search(sg)) and _REJ_R1.search(sg, m1.end())) or ((m2 := p2.search(sg)) and _REJ_R2.search(sg, m2.end())) for sg in re.split(r"[.!?;]", cl))
 
 def _valid_rec(rec_sec: str, pnums: list[int]) -> list[str]:
     crec = _blank_comments(rec_sec, drop_fences=True)
     errs = [f"Recommendation must address Proposal {n}." for n in pnums if not re.search(rf"\bProposal\s+{n}\b", crec, RI)]
     if not _REJ_PRED_RE.search(crec):
         errs.append("Recommendation missing 'Why Not' rejection rationale.")
-    if not _INSTEAD_CL_RE.search(crec):
+    if not _is_instead(crec):
         errs.append("Recommendation missing when to pick an alternative.")
     if errs or len(pnums) < 2:
         return errs
     items = []
-    for _, rln, in_f in iter_non_fenced_lines(crec):
+    for _, rln, in_f in _inf(crec):
         if in_f:
             continue
         s = rln.strip()
@@ -883,7 +959,7 @@ def _valid_rec(rec_sec: str, pnums: list[int]) -> list[str]:
         if pri is not None or hyb:
             break
         for idx, (k, _, t) in enumerate(items):
-            if k == "b" or (not pl and (k == "h" or _WHYNOT_HDR_RE.search(t) or _INSTEAD_CL_RE.search(t))):
+            if k == "b" or (not pl and (k == "h" or _WHYNOT_HDR_RE.search(t) or _is_instead(t))):
                 continue
             prb = f"{t}: {next((nt for nk, _, nt in items[idx + 1:] if nk not in ('b', 'h')), '')}" if (pl and k == "h" and _REC_LEAD_RE.search(t)) else t
             pc = _EM_TRIM_RE.sub("", prb)
@@ -904,7 +980,7 @@ def _valid_rec(rec_sec: str, pnums: list[int]) -> list[str]:
     cov, inst_ok, zone, zi, pend = set(), False, "n", -1, None
     def _ri(txt: str) -> None:
         nonlocal inst_ok
-        if not contains_placeholder(txt) and _wcount(txt) >= 4 and (hyb or pri is None or not (ips := _pnums(txt, pnums)) or any(p != pri for p in ips)):
+        if not _ph(txt) and _wcount(txt) >= 4 and (hyb or pri is None or not (ips := _pnums(txt, pnums)) or any(p != pri for p in ips)):
             inst_ok = True
 
     for k, ind, t in items:
@@ -921,17 +997,17 @@ def _valid_rec(rec_sec: str, pnums: list[int]) -> list[str]:
                 zone, zi = "n", -1
             continue
         tc = _EM_TRIM_RE.sub("", t)
-        if pend is not None and _wcount(tc) >= 4 and not _INSTEAD_CL_RE.search(tc) and not contains_placeholder(t) and not _TAUT_REJ_RE.match(tc):
+        if pend is not None and _wcount(tc) >= 4 and not _is_instead(tc) and not _ph(t) and not _TAUT_REJ_RE.match(tc):
             if hyb or pend != pri:
                 cov.add(pend)
             pend = None
-        if k == "l" and zi >= 0 and ind <= zi:
+        if zi >= 0 and (k == "p" or (k == "l" and ind <= zi)):
             zone, zi = "n", -1
         ml = re.match(r"^(?:\*\*([^*]+?):?\*\*|__([^_]+?):?__)[ \t]*:?[ \t]*(.*)$", t) if k == "l" else None
         lbl, val = ((ml.group(1) or ml.group(2) or "").strip(), ml.group(3).strip()) if ml else ("", t)
         lps = _pnums(lbl, pnums)
         if k == "l" and lbl and not lps:
-            if _INSTEAD_CL_RE.search(lbl):
+            if _is_instead(lbl):
                 zone, zi = "i", ind
                 if val:
                     _ri(val)
@@ -943,21 +1019,21 @@ def _valid_rec(rec_sec: str, pnums: list[int]) -> list[str]:
                 t, lbl = val, ""
             elif _REC_LEAD_RE.search(lbl):
                 zone, zi, t = "r", ind, val
-        if zone == "i" or (lbl and _INSTEAD_CL_RE.search(lbl) and not _WHYNOT_HDR_RE.search(lbl)):
+        if zone == "i" or (lbl and _is_instead(lbl) and not _WHYNOT_HDR_RE.search(lbl)):
             _ri(t)
             continue
         irb = (zone == "r") or bool(lbl and _REC_LEAD_RE.search(lbl))
         if len(lps) == 1 and not irb and (zone == "w" or _WHYNOT_HDR_RE.search(lbl) or _REJ_PRED_RE.search(lbl)):
             for vcl in _clauses(_EM_TRIM_RE.sub("", val)):
-                if _INSTEAD_CL_RE.search(vcl) and not _WHYNOT_HDR_RE.search(vcl):
+                if _is_instead(vcl) and not _WHYNOT_HDR_RE.search(vcl):
                     _ri(f"Proposal {lps[0]} {vcl}")
-                elif _wcount(vcl) >= 4 and not contains_placeholder(vcl) and not _TAUT_REJ_RE.match(vcl) and (hyb or lps[0] != pri):
+                elif _wcount(vcl) >= 4 and not _ph(vcl) and not _TAUT_REJ_RE.match(vcl) and (hyb or lps[0] != pri):
                     cov.add(lps[0])
             continue
-        st = _EM_TRIM_RE.sub("", val if (lbl and (irb or len(lps) > 1)) else t)
+        st = _ws1(_EM_TRIM_RE.sub("", val if (lbl and (irb or len(lps) > 1)) else t))
         ewn = (zone == "w" or (len(lps) > 1 and (_WHYNOT_HDR_RE.search(lbl) or _REJ_PRED_RE.search(lbl)))) and not irb
         qp = None
-        for ss in (x.strip() for x in re.split(r"(?<=[.!?])\s+", st) if x.strip()):
+        for ss in (x.strip() for x in re.split(r"(?<=[.!?]) ", st) if x.strip()):
             if mq := re.match(r"^Why\s+not\s+Proposal\s+(\d+)\s*\?\s*(.*)$", ss, RI):
                 qpn, qr = int(mq.group(1)), mq.group(2).strip()
                 if qr and _wcount(qr) >= 3 and not _TAUT_REJ_RE.match(qr) and qpn in pnums and (hyb or qpn != pri):
@@ -967,14 +1043,21 @@ def _valid_rec(rec_sec: str, pnums: list[int]) -> list[str]:
                     qp = qpn if (not qr and qpn in pnums) else None
                 continue
             if qp is not None:
-                if not _INSTEAD_CL_RE.search(ss) and _wcount(ss) >= 3 and not _TAUT_REJ_RE.match(ss) and (hyb or qp != pri):
+                if not _is_instead(ss) and _wcount(ss) >= 3 and not _TAUT_REJ_RE.match(ss) and (hyb or qp != pri):
                     cov.add(qp)
                 qp = None
-            if mg := _GRP_REJ_RE.search(ss):
-                for scl in re.split(r";\s+|,?\s+\b(?:while|whereas|and)\s+(?=(?:pure\s+)?proposal\s+\d+\b)", mg.group(1), flags=RI):
-                    _ri(scl) if _INSTEAD_CL_RE.search(scl) else cov.update(pn for pn in _pnums(scl, pnums) if (hyb or pn != pri) and _rej_prop(scl, pn, True))
+            gi = 0
+            while mg := _GRP_L.search(ss, gi):
+                se = ss.find(";", mg.end())
+                if mr := _GRP_R.search(ss, mg.end(), se if se != -1 else len(ss)):
+                    for scl in re.split(r"; |,? \b(?:while|whereas|and) (?=(?:pure )?proposal \d+\b)", ss[mr.end():], flags=RI):
+                        _ri(scl) if _is_instead(scl) else cov.update(pn for pn in _pnums(scl, pnums) if (hyb or pn != pri) and _rej_prop(scl, pn, True))
+                    break
+                if se == -1:
+                    break
+                gi = se + 1
             for cl in _clauses(ss):
-                _ri(cl) if (_INSTEAD_CL_RE.search(cl) and not _WHYNOT_HDR_RE.search(cl)) else cov.update(pn for pn in _pnums(cl, pnums) if (hyb or pn != pri) and _rej_prop(cl, pn, ewn))
+                _ri(cl) if (_is_instead(cl) and not _WHYNOT_HDR_RE.search(cl)) else cov.update(pn for pn in _pnums(cl, pnums) if (hyb or pn != pri) and _rej_prop(cl, pn, ewn))
     if not inst_ok:
         errs.append("Recommendation missing concrete alternative fit.")
     errs.extend(f"Recommendation missing Why Not for Proposal {pn}." for pn in (list(pnums) if hyb else [n for n in pnums if n != pri]) if pn not in cov)
@@ -982,7 +1065,7 @@ def _valid_rec(rec_sec: str, pnums: list[int]) -> list[str]:
 
 def _jaccard_body(body: str) -> str:
     out = []
-    for _, ln, in_f in iter_non_fenced_lines(_blank_comments(body)):
+    for _, ln, in_f in _inf(_blank_comments(body)):
         if in_f and re.match(r"^[ \t]*(`{3,}|~{3,})", _strip_bq(ln)[2]):
             continue
         s = ln.strip()
@@ -993,15 +1076,33 @@ def _jaccard_body(body: str) -> str:
     return "\n".join(out)
 
 def _has_lens(text: str, l_re: re.Pattern[str]) -> bool:
-    lns = _blank_comments(text, drop_fences=True).splitlines()
+    lns, tm, skip, ntm = _blank_comments(text, drop_fences=True).splitlines(), 0, -1, 0
     for idx, ln in enumerate(lns):
+        sl = ln.strip()
+        if idx == skip:
+            tm = ntm
+            continue
+        if "|" in sl and idx + 1 < len(lns) and _TBL_SEP_RE.match(lns[idx + 1].strip()) and len(cs := _split_row(sl)) == len(_split_row(lns[idx + 1].strip())):
+            tm, skip, ntm = 0, idx + 1, 1 if any(rx.search(sl) for _, rx in LENS_PATTERNS) else 2
+            if cis := [ci for ci, cell in enumerate(cs) if l_re.search(cell)]:
+                for nxt in lns[idx + 2:]:
+                    if "|" not in (ns := nxt.strip()):
+                        break
+                    r = _split_row(ns)
+                    if any(ci < len(r) and not _sec_empty(r[ci], 2) for ci in cis):
+                        return True
+            continue
+        if tm and "|" not in sl:
+            tm = 0
         if not (m := l_re.search(ln)):
             continue
-        sl = ln.strip()
-        if sl.startswith("|") and sl.count("|") >= 2:
-            cs = _split_row(sl)
-            if not all(re.fullmatch(r":?-+:?", c.replace(" ", "")) for c in cs if c) and any(l_re.search(cell) and any(not _sec_empty(c, 2) for c in cs[ci + 1:] if c and c.lower() not in ("findings", "notes", "result", "verdict")) for ci, cell in enumerate(cs)):
-                return True
+        if tm:
+            if tm == 2 and sum(1 for _, rx in LENS_PATTERNS if rx.search(sl)) < 2:
+                cs = _split_row(sl)
+                if any(l_re.search(cell) and any(not _sec_empty(c, 2) for c in cs[ci + 1:]) for ci, cell in enumerate(cs)):
+                    return True
+            continue
+        if "|" in sl and (sl.count("|") >= 2 or (not re.match(r"^[ \t]*(?:#{1,6}[ \t]+|(?:[-*+]|\d+[.)])[ \t]+)", ln) and ":" not in ln)):
             continue
         if mh := re.match(r"^[ \t]{0,3}(#{1,6})[ \t]+", ln):
             sh, ch = RX(rf"^[ \t]{{0,3}}#{{1,{len(mh.group(1))}}}[ \t]+"), []
@@ -1013,7 +1114,7 @@ def _has_lens(text: str, l_re: re.Pattern[str]) -> bool:
                 return True
             continue
         af = ln[m.end():]
-        tl = af.split(":", 1)[1] if ":" in af else (md.group(1) if (md := re.search(r"(?:\*\*|__|\*|_)?[ \t]*(?:[\u2014\u2013]|--|[ \t]-[ \t])[ \t]*(.*)$", af)) else "")
+        tl = af.split(":", 1)[1] if ":" in af else (md.group(1) if (md := re.search(r"(?:[\u2014\u2013]|--|[ \t]-[ \t])[ \t]*(.*)$", af)) else "")
         if (tc := re.sub(r"^[\s*_`]+", "", tl).strip()) and not _sec_empty(tc, 2):
             return True
         bi, ib, cb = len(re.match(r"^[ \t]*", ln).group(0).expandtabs(4)), bool(re.match(r"^[ \t]*(?:[-*+]|\d+[.)])[ \t]+", ln)), []
@@ -1022,7 +1123,7 @@ def _has_lens(text: str, l_re: re.Pattern[str]) -> bool:
                 if cb:
                     break
                 continue
-            if re.match(r"^[ \t]{0,3}#{1,6}[ \t]+", nxt) or (ib and len(re.match(r"^[ \t]*", nxt).group(0).expandtabs(4)) <= bi) or (not ib and re.match(r"^[ \t]*(?:[-*+][ \t]+)?(?:\*\*[^*]+\*\*|__[^_]+__)", nxt)):
+            if re.match(r"^[ \t]{0,3}#{1,6}[ \t]+", nxt) or (ib and len(re.match(r"^[ \t]*", nxt).group(0).expandtabs(4)) <= bi) or (not ib and (re.match(r"^[ \t]*(?:[-*+][ \t]+)?(?:\*\*[^*]+\*\*|__[^_]+__|[A-Za-z][^:\n]{1,60}:[ \t]*$)", nxt) or any(rx.search(nxt) for _, rx in LENS_PATTERNS))):
                 break
             cb.append(ns)
         if cb and not _sec_empty("\n".join(cb), 2):
@@ -1035,9 +1136,11 @@ _DEC_PARTS = (("Chosen Path", r"chosen\s+(?:path|option|choice|direction)|^choic
 def _has_sub(blocks, rx: str) -> bool:
     return any(re.search(rx, l, RI) and not _sec_empty(v, 2) for l, v in blocks)
 
+_VAL_CHECKS = ("status_cold_resume", "iteration_rounds_and_lenses", "request_and_notes", "proposals_structure", "proposals_distinctness", "decisions_contrastive", "mode_specific", "jargon_clean")
+
 def evaluate_deliverable(p_dir: Path, slug: str) -> dict[str, Any]:
     errors = []
-    checks = {k: False for k in ("status_cold_resume", "iteration_rounds_and_lenses", "request_and_notes", "proposals_structure", "proposals_distinctness", "decisions_contrastive", "mode_specific", "jargon_clean")}
+    checks = {k: False for k in _VAL_CHECKS}
     si = evaluate_status(p_dir, slug)
     se = list(si["errors"]) + ([f"STATE.md unresolved stale artifacts: {', '.join(sorted(si['stale_set']))}."] if si["stale_set"] else [])
     checks["status_cold_resume"] = not se
@@ -1047,19 +1150,19 @@ def evaluate_deliverable(p_dir: Path, slug: str) -> dict[str, Any]:
 
     np = p_dir / "NOTES.md"
     nt = (_try_read(np, errors, "NOTES.md") or "") if np.is_file() else ""
-    ns = split_markdown_sections(nt, 2) if nt else []
+    ns = _sms(nt, 2) if nt else []
 
     rr = [f"Requires round >= 2 (got {si['round']})."] if si["round"] < 2 else []
     led = _find_sec(ns, "iteration", "critique", "ledger") or ""
     cfs = [(p.name, ct) for p in (sorted((p_dir / "critiques").rglob("*")) if (p_dir / "critiques").is_dir() else []) if p.is_file() and p.suffix.lower() in (".md", ".txt") and (ct := _try_read(p, rr, f"critiques/{p.name}")) is not None]
-    if led and contains_placeholder(led):
+    if led and _ph(led):
         rr.append("NOTES.md ledger has placeholders.")
     rr.extend(f"critiques/{cn} has placeholders." for cn, ct in cfs if _sec_empty(ct, 2))
-    lr = [int(m.group(1)) for t, b in split_markdown_sections(led, 3) if (m := re.search(r"\bround\s+(\d+)\b", t, RI)) and int(m.group(1)) >= 1 and not _sec_empty(b, 3)]
+    lr = [int(m.group(1)) for t, b in _sms(led, 3) if (m := re.search(r"\bround\s+(\d+)\b", t, RI)) and int(m.group(1)) >= 1 and not _sec_empty(b, 3)]
     if len(lr) != len(set(lr)):
         rr.append("Duplicate '### Round N' headings.")
     fr = {int(mr.group(1)) for cn, ct in cfs if not _sec_empty(ct, 3) for mr in re.finditer(r"(?<![A-Za-z0-9])round[-_ ]?(\d+)(?![0-9])", cn, RI) if int(mr.group(1)) >= 1}
-    fr |= {int(m.group(1)) for _, ct in cfs if not _sec_empty(ct, 3) for t, b in split_markdown_sections(ct, 3) if (m := re.search(r"\bround\s+(\d+)\b", t, RI)) and int(m.group(1)) >= 1 and not _sec_empty(b, 3)}
+    fr |= {int(m.group(1)) for _, ct in cfs if not _sec_empty(ct, 3) for t, b in _sms(ct, 3) if (m := re.search(r"\bround\s+(\d+)\b", t, RI)) and int(m.group(1)) >= 1 and not _sec_empty(b, 3)}
     if not {1, 2}.issubset(set(lr) | fr):
         rr.append("Requires >= 2 distinct rounds (Round 1, Round 2).")
     cc = "\n\n".join(([led] if not _sec_empty(led, 2) else []) + [f"### {n}\n{t}" for n, t in cfs if not _sec_empty(t, 2)]).strip()
@@ -1088,11 +1191,11 @@ def evaluate_deliverable(p_dir: Path, slug: str) -> dict[str, Any]:
     else:
         pr = _try_read(pp, pe, "PROPOSALS.md")
         ptxt = pr or ""
-        if pr is not None and contains_placeholder(ptxt):
+        if pr is not None and _ph(ptxt):
             pe.append("PROPOSALS.md has placeholders.")
         ov = cmp_s = rec = kn = None
         props = []
-        for t, b in split_markdown_sections(ptxt, 2):
+        for t, b in _sms(ptxt, 2):
             tl = t.lower()
             if mp := PROPOSAL_HEADER_RE.match(t):
                 props.append((int(mp.group(1)), (mp.group(2) or "").strip(), b))
@@ -1110,19 +1213,19 @@ def evaluate_deliverable(p_dir: Path, slug: str) -> dict[str, Any]:
         if pnums and pnums != list(range(1, n_p + 1)):
             pe.append(f"Proposals not sequential 1..N ({pnums}).")
         mb = re.search(r"binary[_ -]axis[_ -]justification[ \t]*[*_]{0,2}[ \t]*:[ \t]*[*_]{0,2}[ \t]*([^\r\n]+)", _blank_comments(f"{nt}\n{ptxt}", drop_fences=True), RI)
-        if n_p < 2 or (n_p == 2 and not (bool(mb and not contains_placeholder(mb.group(1)) and _wcount(mb.group(1)) >= 6) and _has_hybrid(ptxt))):
+        if n_p < 2 or (n_p == 2 and not (bool(mb and not _ph(mb.group(1)) and _wcount(mb.group(1)) >= 6) and _has_hybrid(ptxt))):
             pe.append("Requires >= 3 proposals (or 2 with binary_axis_justification + Hybrid).")
-        if cmp_s is None or contains_placeholder(cmp_s) or not _valid_cmp_table(cmp_s, n_p):
+        if cmp_s is None or _ph(cmp_s) or not _valid_cmp_table(cmp_s, n_p):
             pe.append("Comparison table requires all proposals across >= 4 criteria.")
         coords = []
         for pn, pt, pb in props:
-            if (pt and contains_placeholder(pt)) or _sec_empty(pb, 10):
+            if (pt and _ph(pt)) or _sec_empty(pb, 10):
                 pe.append(f"Proposal {pn} has placeholders.")
             sbs = _extract_subblocks(pb)
             pe.extend(f"Proposal {pn} missing '{nm}'." for nm, prx in _PROP_PARTS if not _has_sub(sbs, prx))
             if not (_has_sub(sbs, r"why\s+choose\s+this|over\s+the\s+(?:other|alternatives?)|compared\s+to\s+alternatives") and _has_sub(sbs, r"what\s+you\s+give\s+up|trade-?offs?|what\s+(?:this|it)\s+sacrifices|cost\s+accepted")):
                 pe.append(f"Proposal {pn} missing trade-off subsection.")
-            mc = re.search(r"(?m)^[ \t]*(?:[-*+]\s*)?[*_]{0,2}(?:Design[- ]Space\s+|Structural\s+|Axis\s+|Axes\s+)?(?:Coordinates?|Axes):?[*_]{0,2}[ \t]*:?[ \t]*([^\r\n]+)$", _blank_comments(pb), RI)
+            mc = re.search(r"(?m)^[ \t]*(?:[-*+]\s*)?[*_]{0,2}(?:Design[- ]Space\s+|Structural\s+|Axis\s+|Axes\s+)?(?:Coordinates?|Axes):?[*_]{0,2}[ \t]*:?[ \t]*([^\r\n]+)$", _blank_comments(pb, drop_fences=True), RI)
             rc = mc.group(1).strip() if (mc and ":" in mc.group(0)) else ""
             if nc := (_norm_coords(rc) if (rc and not rc.startswith("#")) else ""):
                 coords.append((pn, nc))
@@ -1156,18 +1259,18 @@ def evaluate_deliverable(p_dir: Path, slug: str) -> dict[str, Any]:
         dce.append("Missing DECISIONS.md.")
     else:
         dtt_all = _try_read(dp, dce, "DECISIONS.md") or ""
-        if dtt_all and contains_placeholder(dtt_all):
+        if dtt_all and _ph(dtt_all):
             dce.append("DECISIONS.md has placeholders.")
-        ds = [(int(m.group(1)), t, b) for t, b in split_markdown_sections(dtt_all, 2) if (m := DECISION_HEADER_RE.match(t))]
+        ds = [(int(m.group(1)), t, b) for t, b in _sms(dtt_all, 2) if (m := DECISION_HEADER_RE.match(t))]
         if len(ds) < 2:
             dce.append(f"DECISIONS.md requires >= 2 decisions (got {len(ds)}).")
         if (dns := [dn for dn, _, _ in ds]) and dns != list(range(1, len(ds) + 1)):
             dce.append(f"DECISIONS.md numbering not 1..N ({dns}).")
         sdb: set[str] = set()
         for _, dtt, dtb in ds:
-            if contains_placeholder(dtt) or _sec_empty(dtb, 4):
+            if _ph(dtt) or _sec_empty(dtb, 4):
                 dce.append(f"Decision '{dtt}' has placeholders.")
-            if (ndb := re.sub(r"\s+", " ", extract_visible_prose(dtb).lower())) in sdb and ndb:
+            if (ndb := _ws1(extract_visible_prose(dtb).lower())) in sdb and ndb:
                 dce.append(f"Decision '{dtt}' duplicates another.")
             sdb.add(ndb)
             dbs = _extract_subblocks(dtb)
@@ -1227,13 +1330,14 @@ def _emit_checks(res: dict[str, Any], as_json: bool, header: str) -> int:
     return 0 if res["ok"] else 1
 
 def cmd_validate_deliverable(args: argparse.Namespace) -> int:
-    res = evaluate_deliverable(Path(args.projects_dir).resolve() / args.slug, args.slug)
+    pd = _proj_dir(args.projects_dir, args.slug)
+    res = evaluate_deliverable(pd, args.slug) if pd else {"ok": False, "checks": {k: False for k in _VAL_CHECKS}, "errors": [f"Invalid project slug: {args.slug!r}"]}
     return _emit_checks(res, args.json, f"[{'VALID' if res['ok'] else 'INVALID'}] {args.slug}:")
 
 def _snapshot_pairs(p_dir: Path) -> list[tuple[Path, Path, str]]:
-    pairs, seen, deliv = [], set(), p_dir / "deliverables"
+    pairs, seen, deliv, p_res = [], set(), p_dir / "deliverables", p_dir.resolve()
     def _reg(b: Path, e: Path) -> None:
-        if b.is_file() and e.is_file() and (k := (b.resolve(), e.resolve()))[0] != k[1] and k not in seen:
+        if b.is_file() and e.is_file() and _in_root(p_res, b) and _in_root(p_res, e) and (k := (b.resolve(), e.resolve()))[0] != k[1] and k not in seen:
             seen.add(k)
             pairs.append((b, e, e.relative_to(p_dir).as_posix()))
     if (ho := p_dir / "handed-over").is_dir():
@@ -1253,14 +1357,13 @@ def _snapshot_pairs(p_dir: Path) -> list[tuple[Path, Path, str]]:
     return pairs
 
 def cmd_diff_edits(args: argparse.Namespace) -> int:
-    pr = Path(args.projects_dir).resolve()
-    pd = pr / args.slug
-    if not pd.is_dir():
-        sys.stderr.write(f"Error: Workspace missing: {pd}\n")
+    pr, pd = Path(args.projects_dir).resolve(), _proj_dir(args.projects_dir, args.slug)
+    if pd is None or not pd.is_dir():
+        sys.stderr.write(f"Error: Invalid slug or workspace missing: {args.slug}\n")
         return 1
     sp = pd / "STATE.md"
     sr = _try_read(sp, [], "STATE.md") if sp.is_file() else None
-    stg = st.replace("|", "/") if (sr and (st := parse_state_fields(sr).get("current_stage", "")) and not contains_placeholder(st)) else "09-revision"
+    stg = st.replace("|", "/") if (sr and (st := parse_state_fields(sr).get("current_stage", "")) and not _ph(st)) else "09-revision"
     rows, td, mre = [], dt.date.today().isoformat(), RX(FROM_TAG_PAT, RI)
     for bp, ep, dp in _snapshot_pairs(pd):
         bt, et = read_utf8(bp).replace("\r\n", "\n"), read_utf8(ep).replace("\r\n", "\n")
@@ -1282,7 +1385,7 @@ def cmd_diff_edits(args: argparse.Namespace) -> int:
     if tgt is not None:
         tgt.parent.mkdir(parents=True, exist_ok=True)
         if not tgt.is_file():
-            tgt.write_text("# Your edits to stage outputs\n\n| Date | Project | Stage | File | Kind | Marker | Status |\n|---|---|---|---|---|---|---|\n", encoding="utf-8")
+            _w8(tgt, "# Your edits to stage outputs\n\n| Date | Project | Stage | File | Kind | Marker | Status |\n|---|---|---|---|---|---|---|\n")
         ex = read_utf8(tgt)
         with tgt.open("a", encoding="utf-8") as fh:
             fh.write(("" if (not ex or ex.endswith("\n")) else "\n") + "\n".join(rows) + "\n")
@@ -1316,12 +1419,12 @@ _DEST_RE = RX(rf"<((?:\\[^\n]|[^<>\\\n])*)>|((?:{_P0}|\((?:{_P0}|\({_P1}*\))*\))
 _TITLE_RE = RX(r"""(?:"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\((?:\\[\s\S]|[^()\\])*\))""")
 _REFLBL_RE = RX(r"[ \t]*\[((?:\\[\s\S]|[^\[\]\\]){1,999})\]:[ \t]*(?:\n(?![ \t]*(?:\n|$))[ \t]*)?")
 _PBREAK_RE, _BLNL_RE = RX(r"\n(?:[ \t]*\n)+"), RX(r"[ \t]*(?:\n|$)")
-_HTAG_RE, _ATAG_RE, _SETEXT_RE = RX(r"</?[A-Za-z][A-Za-z0-9-]*(?:[ \t]+[^>\n]*)?>"), RX(r"""<a\b[^>]*\b(?:id|name)=["']([^"']+)["']""", RI), RX(r"^ {0,3}(=+|-+)[ \t]*$")
+_HTAG_RE, _ATAG_RE, _SETEXT_RE = RX(r"</?[A-Za-z][A-Za-z0-9-]*(?:[ \t][^<>\n]*)?>"), RX(r"""<a\b[^<>]*\b(?:id|name)=["']([^"']+)["']""", RI), RX(r"^ {0,3}(=+|-+)[ \t]*$")
 _EM_US_RES = tuple(RX(rf"(?<![A-Za-z0-9_]){'_' * k}(?=\S)((?:[^_]|(?<=[A-Za-z0-9])_(?=[A-Za-z0-9]))*?\S){'_' * k}(?![A-Za-z0-9_])") for k in (3, 2, 1))
 
 def _mask_inert(txt: str):
-    nm, lns, ok = txt.replace("\r\n", "\n").replace("\r", "\n"), [], []
-    for _, ln, inf in iter_non_fenced_lines(nm):
+    nm, lns, ok = _nl(txt), [], []
+    for _, ln, inf in _inf(nm):
         if inf:
             lns.append(" " * len(ln))
             ok.append(False)
@@ -1481,7 +1584,7 @@ def extract_markdown_anchors(mp: Path, cache: dict[Path, set[str]]) -> set[str]:
                 anc.add(c if n == 0 else f"{c}-{n}")
                 cnts[c] = n + 1
     pb: list[str] = []
-    for i, (_, ln, inf) in enumerate(iter_non_fenced_lines(txt)):
+    for i, (_, ln, inf) in enumerate(iter_non_fenced_lines(_blank_comments(txt))):
         if inf:
             pb.clear()
         elif (ph := _parse_atx(ln)) is not None:
@@ -1548,14 +1651,15 @@ def evaluate_repo(repo_root: Path) -> dict[str, Any]:
     elif (m_txt := _try_read(fm, errors, "frozen-files.txt")) is None:
         checks["frozen_theories"] = False
     else:
-        e_re, mmap = RX(r"^([0-9a-f]{64})\s+(.+?)(?:\s+added\s+\S.*)?$"), {}
+        e_re, mmap = RX(r"^([0-9a-f]{64})\s+(.+)$"), {}
         for lno, rln in enumerate(m_txt.splitlines(), 1):
             if not (ln := rln.strip()) or ln.startswith("#"):
                 continue
             if not (m := e_re.match(ln)):
                 _fail("frozen_theories", f"frozen-files.txt:{lno}: malformed")
             else:
-                dig, rp = m.group(1), m.group(2).strip()
+                dig, raw_p = m.group(1), m.group(2)
+                rp = (raw_p[:ma.start()] if (ma := re.search(r"[ \t]added[ \t]+\S", raw_p)) else raw_p).strip()
                 if rp in mmap:
                     _fail("frozen_theories", f"frozen-files.txt:{lno}: duplicate {rp}")
                 mmap[rp] = dig
@@ -1630,11 +1734,11 @@ def evaluate_repo(repo_root: Path) -> dict[str, Any]:
             checks["single_agent_entrypoints"] = False
             continue
         bqc = "\n".join(_strip_bq(ln)[2] for ln in er.splitlines())
-        nl = re.sub(r"\s+", " ", re.sub(r"[*_`]+", "", bqc).lower())
+        nl = _ws1(re.sub(r"[*_`]+", "", bqc).lower())
         for ph in MULTI_AGENT_BLOCKERS:
             if ph in nl:
                 _fail("single_agent_entrypoints", f"{rep}: directive {ph!r}")
-        if ep.resolve() == w_cfg and re.search(r"(?:[*_`]+|\[|<)\s*to\s+confirm\s*(?:[*_`]+|\]|>)", bqc, RI):
+        if ep.resolve() == w_cfg and re.search(r"[*_`\[<]\s*to\s+confirm\s*[*_`\]>]", bqc, RI):
             _fail("single_agent_entrypoints", "_config/writer.md: '*to confirm*' trap")
     return {"ok": all(checks.values()) and not errors, "checks": checks, "errors": errors}
 
@@ -1643,45 +1747,33 @@ def cmd_check_repo(args: argparse.Namespace) -> int:
     return _emit_checks(r := evaluate_repo(rr), args.json, f"[{'CLEAN' if r['ok'] else 'FAILED'}] {rr}:")
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="workflow_tool.py")
-    sub, pdef = parser.add_subparsers(dest="command", required=True), str(DEFAULT_PROJECTS_DIR)
+    ap = argparse.ArgumentParser(prog="workflow_tool.py")
+    sub, pdef = ap.add_subparsers(dest="command", required=True), str(DEFAULT_PROJECTS_DIR)
     pi = sub.add_parser("init")
     pi.add_argument("slug")
     pi.add_argument("--mode", required=True, choices=VALID_MODES)
     rg = pi.add_mutually_exclusive_group()
-    rg.add_argument("--request")
-    rg.add_argument("--request-file")
-    pi.add_argument("--projects-dir", default=pdef)
-    pi.add_argument("--templates-dir", default=str(DEFAULT_TEMPLATES_DIR))
+    for a in ("--request", "--request-file"):
+        rg.add_argument(a)
+    for a, d in (("--projects-dir", pdef), ("--templates-dir", str(DEFAULT_TEMPLATES_DIR))):
+        pi.add_argument(a, default=d)
     pi.add_argument("--run-mode", default="unaided", choices=VALID_RUN_MODES)
     pi.add_argument("--max-rounds", type=int, default=3)
     for fl in ("--spoiler-free", "--chronology-known", "--force"):
         pi.add_argument(fl, action="store_true")
     pi.set_defaults(func=cmd_init)
-    for nm, fn, al in (("status", cmd_status, []), ("validate-deliverable", cmd_validate_deliverable, ["validate-project"])):
+    for nm, fn, al in (("status", cmd_status, []), ("validate-deliverable", cmd_validate_deliverable, ["validate-project"]), ("diff-edits", cmd_diff_edits, [])):
         p = sub.add_parser(nm, aliases=al)
         p.add_argument("slug")
         p.add_argument("--projects-dir", default=pdef)
-        p.add_argument("--json", action="store_true")
+        p.add_argument("--owner-edits") if nm == "diff-edits" else p.add_argument("--json", action="store_true")
         p.set_defaults(func=fn)
-    pc = sub.add_parser("clean-view")
-    pc.add_argument("input_file")
-    pc.add_argument("--output")
-    pc.set_defaults(func=cmd_clean_view)
-    pj = sub.add_parser("check-jargon")
-    pj.add_argument("paths", nargs="+")
-    pj.add_argument("--json", action="store_true")
-    pj.set_defaults(func=cmd_check_jargon)
-    pd = sub.add_parser("diff-edits")
-    pd.add_argument("slug")
-    pd.add_argument("--projects-dir", default=pdef)
-    pd.add_argument("--owner-edits")
-    pd.set_defaults(func=cmd_diff_edits)
-    pr = sub.add_parser("check-repo")
-    pr.add_argument("--root", default=str(DEFAULT_REPO_ROOT))
-    pr.add_argument("--json", action="store_true")
-    pr.set_defaults(func=cmd_check_repo)
-    return parser
+    for nm, fn, pos, opt in (("clean-view", cmd_clean_view, ("input_file", {}), ("--output", {})), ("check-jargon", cmd_check_jargon, ("paths", {"nargs": "+"}), ("--json", {"action": "store_true"})), ("check-repo", cmd_check_repo, ("--root", {"default": str(DEFAULT_REPO_ROOT)}), ("--json", {"action": "store_true"}))):
+        p = sub.add_parser(nm)
+        p.add_argument(pos[0], **pos[1])
+        p.add_argument(opt[0], **opt[1])
+        p.set_defaults(func=fn)
+    return ap
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)

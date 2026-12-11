@@ -51,13 +51,6 @@ MAP_HEADING = "## Where to look, and when"
 NEAR = 80  # characters before a path in which another skill's name must stand
 SCRIPT_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
 
-RETIRED_LEGACY_TARGETS = frozenset({
-    "foundations/claude-fable-semantics.md",
-    ".claude/skills/error-correction/scripts/run_all_checks.py",
-    ".claude/skills/error-correction/references/reviews-and-briefs.md",
-    ".claude/skills/error-correction/references/owner-answers-and-revisions.md",
-})
-
 
 def resolve_repository_root(arg=None):
     if arg:
@@ -115,7 +108,7 @@ def resolve(mentioned_path, line, repository_root, skill_folder, file_folder, sk
 
     position is where the path starts in the line; the text just before it
     is where another skill's name must stand."""
-    if mentioned_path.startswith((".claude/", "sources/", "foundations/")):
+    if mentioned_path.startswith((".claude/", "sources/")):
         candidate = os.path.join(repository_root, mentioned_path)
         return candidate if os.path.exists(candidate) else None
     skills_folder = os.path.join(repository_root, ".claude", "skills")
@@ -146,26 +139,6 @@ def resolve(mentioned_path, line, repository_root, skill_folder, file_folder, sk
             if os.path.exists(candidate):
                 return candidate
     return None
-
-
-def is_retired_legacy_target(mentioned_path, line, repository_root, skill_folder, skill_names, position=None):
-    """Narrow bridge for retired legacy gate/foundation paths referenced outside error-correction/."""
-    if os.path.basename(skill_folder) == "error-correction":
-        return False
-    candidates = [mentioned_path]
-    first_part = mentioned_path.split("/", 1)[0]
-    if "/" in mentioned_path and first_part in skill_names:
-        candidates.append(f".claude/skills/{mentioned_path}")
-    just_before = line[max(0, position - NEAR):position] if position is not None else line
-    for other_skill in skill_names:
-        if names_exactly(just_before, other_skill):
-            candidates.append(f".claude/skills/{other_skill}/{mentioned_path}")
-            candidates.append(f".claude/skills/{other_skill}/references/{mentioned_path}")
-    for rel in candidates:
-        norm = rel.replace(os.sep, "/")
-        if norm in RETIRED_LEGACY_TARGETS and not os.path.exists(os.path.join(repository_root, norm)):
-            return True
-    return False
 
 
 def numbered_headings(path):
@@ -221,10 +194,6 @@ def check_skill(skill_folder, repository_root, skill_names, problems):
                         continue
                     if resolve(mentioned_path, line, repository_root, skill_folder, folder, skill_names,
                                path_match.start()) is None:
-                        if is_retired_legacy_target(
-                            mentioned_path, line, repository_root, skill_folder, skill_names, path_match.start()
-                        ):
-                            continue
                         problems.append(
                             f"{shown_file}:{line_number}: mentions `{mentioned_path}`, which does not exist here"
                             " (a pointer into another skill must name that skill just before the path)"
@@ -236,7 +205,7 @@ def check_skill(skill_folder, repository_root, skill_names, problems):
                 for pointed_file, numbers_text, position in pointers:
                     target = resolve(pointed_file, line, repository_root, skill_folder, folder, skill_names, position)
                     if target is None:
-                        continue  # already reported as a missing path (or retired legacy target)
+                        continue  # already reported as a missing path
                     headings = numbered_headings(target)
                     for number in section_list(numbers_text):
                         if number not in headings:

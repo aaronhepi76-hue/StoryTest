@@ -1,41 +1,69 @@
-# World and symbols worksheet
+# World and Symbols Worksheet
 
-*Sources: Truby, The Anatomy of Story (his order of work for a story world and a web of symbols), in the workshop's own words; the Implied World theory as the frame (principles 1 Minimal departure, 2 Attention budget, 3 Ripple, 4 Indifference, 5 Surplus, 6 Iceberg ratio, 7 Productive gaps, 8 Thematic fit); for what insiders leave unsaid, the dialogue skill's own passage on McKee.*
+This self-contained worksheet guides Stage 03 in everyday English, framed by [implied-world-theory.md](../../../sources/implied-world-theory.md) (principles 1 Minimal departure, 2 Attention budget, 3 Ripple, 4 Indifference, 5 Surplus, 6 Reserve and surface—build deep, show the tip, 7 Productive gaps, and 8 Thematic fit) and grounded in **Subject & Domain Research** logged in `projects/<slug>/NOTES.md`.
 
-**What is already in the skills, and not repeated here.** Compared with Truby's chapters on the story world and on symbols, the skills already hold nearly everything, reworked through the owner's theories: the world in one line, the arena, places drawn from the characters' values, an opening world that presses on the flaw, a place for each turn (Truby's visual steps), whether the world changes with the hero, and the world learned on the move, in `.claude/skills/story-world/references/world-from-story.md`; land, people and tools, passageways, miniatures, rituals and seasons, in `.claude/skills/story-world/references/world-materials.md`; how symbols gather meaning, come in webs, attach to a character, the hero's change, the theme or a world, and are scheduled, in `.claude/skills/plot/references/symbols.md`. What people who share a great deal leave unsaid, from McKee, is already there too, in `.claude/skills/dialogue/references/voice.md`, section 4, "Shared background". So this file adds only the order of work for this stage, the shape of its output, and the world-building side of that point: deciding, for each group, what stays unsaid and whether the audience must decode it (sections 1 to 3).
+**What is already in the craft guides (not repeated here):** the world in one line, bounded arena, places built from character values, opening world pressing on the flaw, visual places for each turn, and learning the world on the move live in [world-from-story.md](../../../.claude/skills/story-world/references/world-from-story.md); physical terrain, tools, passageways, miniatures, rituals, and seasons live in [world-materials.md](../../../.claude/skills/story-world/references/world-materials.md); symbol webs and scheduling live in [symbols.md](../../../.claude/skills/plot/references/symbols.md); what insiders leave unsaid lives in [voice.md](../../../.claude/skills/dialogue/references/voice.md) section 4 ("Shared background"). This worksheet sets the order of work (Section 1), how much each group says aloud (Section 2, carried forward to Stage 07), how to filter Subject & Domain Research onto the page without info-dumps (Section 3), and what `world-vN.md` holds (Section 4).
 
-Contents: 1 Order of work. 2 How much each group says aloud. 3 What the output holds.
+Contents: 1 Order of work. 2 How much each group says aloud. 3 From Subject & Domain Research to lived-in world. 4 What the output holds.
 
-## 1. Order of work
+---
 
-Truby starts the world from the designing principle and the cast, not from a map *(built: a world grown from the story expresses it; a world built first tends to become scenery)*. The story-world skill's Building steps give the method; this is the order in which this stage takes them, with stage 02's cast in hand:
-1. **The world in one line,** from the premise's designing principle (`world-from-story.md`, section 2).
-2. **The arena:** one bounded field for the whole story, and how it holds (section 3 there).
-3. **Places from values:** take the values column of the cast sheet (`stages/02-characters/output/<project>/cast-vN.md`) and give opposed values opposed places (section 4 there).
-4. **The opening world,** pressing on the hero's flaw (section 5 there).
-5. **The departures:** list them, price each, ripple each into ordinary life, let them set the stakes, and make the main one carry the story's question (story-world skill, Building steps 1 to 6).
-6. **A place for each turn** of the seven jobs from stage 01 (`world-from-story.md`, section 7).
-7. **Business of its own, and surplus** (Building steps 7 and 8).
-8. **How much each group says aloud** (section 2 below).
-9. **Reserve, surface and gaps; the medium; a guide if the departures are many** (Building steps 9 to 11).
-10. **The symbols:** start from the whole story and the hero's change, then the theme, then characters and places (`symbols.md`, sections 2 to 4), and plan each symbol's first appearance, how its meaning moves, and its last return.
-11. **Test the load-bearing choices** with `hard-to-vary`, lightly (Building step 12).
+## 1. Order of Work
 
-## 2. How much each group says aloud
+Start the world from the story's designing principle and cast rather than a blank map: a world grown from the story reinforces its central tension, whereas a world invented in isolation tends to read like painted scenery. Work through the story-world skill's Building steps in this sequence with `projects/<slug>/artifacts/cast-vN.md` and `projects/<slug>/NOTES.md` in hand:
 
-People who share a great deal say less to each other (`voice.md`, section 4, "Shared background", which holds McKee's point and warns against his labels for whole nations). How much each group in this story shares is a fact about the world, so this stage decides it, and stage 07 writes the talk to fit.
+1. **The world in one line,** derived directly from Stage 01's designing principle ([world-from-story.md](../../../.claude/skills/story-world/references/world-from-story.md) section 2).
+2. **Ground in Subject & Domain Research (`projects/<slug>/NOTES.md`).** Check and enrich `## Domain & Subject Research` in `projects/<slug>/NOTES.md` for every real-world setting, institution, profession, historical anchor, and ecological constraint the story touches, using the Research-to-Page filter in Section 3 below so real-world mechanics constrain choices before you invent departures or places.
+3. **The arena:** one bounded field containing the whole story, and what keeps the characters inside it ([world-from-story.md](../../../.claude/skills/story-world/references/world-from-story.md) section 3).
+4. **Places from values:** read the `Core values` column of `projects/<slug>/artifacts/cast-vN.md` and give opposed values visibly opposed places ([world-from-story.md](../../../.claude/skills/story-world/references/world-from-story.md) section 4).
+5. **The opening world,** pressing directly on the hero's starting flaw ([world-from-story.md](../../../.claude/skills/story-world/references/world-from-story.md) section 5).
+6. **The departures (defining the world's normal):** list every way this world differs from everyday reality, price its attention cost, trace how it ripples into ordinary routines, and make the main departure embody the story's central question ([story-world/SKILL.md](../../../.claude/skills/story-world/SKILL.md) Building steps 1–6). **Standing departures vs. breach (Case 06):** every long-standing rule or hardship of this setting (such as decades of rationing, a permanent curfew, or a scarce resource) belongs to the **world's normal** and defines what things cost—keep it strictly distinct from the story's inciting breach (Stage 04).
+7. **A place for each turn** of Stage 01's seven core jobs ([world-from-story.md](../../../.claude/skills/story-world/references/world-from-story.md) section 7).
+8. **World business of its own and surplus (Case 05):** design ongoing events, trades, weather, and minor characters' private concerns that run without caring about the hero ([story-world/SKILL.md](../../../.claude/skills/story-world/SKILL.md) Building steps 7–8). Passing surplus details earn their place by making the world feel genuinely inhabited; never strip lived-in world-business texture solely because it moves no plot turn. (Whether a whole standalone scene should show only world business without advancing a plot turn is an open craft trade-off—usually weave world business into a working scene, or keep any standalone beat brief and purposeful.)
+9. **How much each group says aloud** (Section 2 below).
+10. **Reserve, surface, and open gaps; medium notes; guide check if early departures are heavy** ([story-world/SKILL.md](../../../.claude/skills/story-world/SKILL.md) Building steps 9–11).
+11. **The symbol web:** start from the whole story and hero's change, then theme, characters, and places ([symbols.md](../../../.claude/skills/plot/references/symbols.md) sections 2–4), scheduling each symbol's first appearance, shifting meaning, and final return.
+12. **Light counterfactual check** with [hard-to-vary/SKILL.md](../../../.claude/skills/hard-to-vary/SKILL.md) (Building step 12).
 
-**The move.** For each group in the world, write one line: how much its members share, and so how much of their talk to each other stays unsaid. Then sort the group's shorthand into two kinds, since the Implied World theory treats them differently *(the workshop's reading of principles 2, 5 and 7)*:
-- **Shorthand the audience need not decode to follow the story.** Leave it unexplained. It is surplus, taken for granted by people who have lived with it, and a gap left open on purpose (principles 5 and 7). The theory's own case is "the door dilated" (Part 2, section 3): no one in the scene explains it, and no one should. Explaining it would be the failure the theory names in Part 2, section 4: characters telling each other what they both already know.
-- **Shorthand the audience must decode to follow the story.** Each such term spends attention (principle 2), so give it a way in: something the audience already brings, or someone in the scene with a reason to ask. Only when the departures a newcomer must learn are many does that someone need to be a guide (the theory's prediction "Worlds with many departures need a guide"; the story-world skill's Building step 11, with the gauge in `.claude/skills/story-world/references/diagnosing-a-world.md`, section 3).
+---
 
-## 3. What the output holds
+## 2. How Much Each Group Says Aloud
 
-`world-vN.md`, in this order, each part with its marker:
-1. The world in one line, and the arena.
-2. The baseline, and the list of departures, each with its price, its ripple and its stakes.
-3. The places, each with the value or turn it expresses (a table: turn or value, place, what in the place expresses it).
-4. The world's own business, and the surplus planned.
-5. For each group: how much goes unsaid, which of its shorthand the audience must decode, and the way in for each such term.
-6. Reserve, surface and gaps; notes for the medium; the guide, if any.
-7. The symbols (a table: symbol, what it is attached to, first appearance, how its meaning moves, last return).
+People who share a great deal of daily life explain very little to one another ([voice.md](../../../.claude/skills/dialogue/references/voice.md) section 4, "Shared background"). How much each community, crew, family, or profession in this story shares is a structural fact about the world: Stage 03 defines it here, and Stage 07 writes dialogue to match.
+
+**The move:** For each group in the world, write one line stating how much its members share and how much stays unsaid when they talk. Then sort the group's insider shorthand into two kinds based on how Implied World principles 2 (attention budget), 5 (surplus), and 7 (productive gaps) work on the reader:
+
+- **Passing shorthand the reader does not need to decode to follow the plot (Case 07):** Leave it unexplained. It acts as authentic surplus taken for granted by insiders, and a productive gap left open on purpose (principles 5 and 7). Just as with *"the door dilated"* (Implied World Part 2, section 3), having characters lecture each other on everyday objects they both already know breaks realism (Part 2, section 4). **Context-edge check:** ensure the surrounding sentence gives clear enough **context edges** that a first-time reader immediately grasps *what kind of thing* the word is (a tool, a rank, a weather season, a local fee) without needing a glossary or footnote.
+- **Load-bearing shorthand the reader must decode to follow the plot (Case 07):** Because every decoded term spends reader attention (principle 2), give each load-bearing term a natural way in—anchored to something the reader already knows, shown through immediate physical consequence, or asked about by someone with a genuine reason to ask. **Guide threshold:** a dedicated guide—either an **outsider learning alongside the reader** or a concise **outside aid** such as a map, brief epigraph, or framing note—is triggered by the *overall attention budget* of departures a newcomer must absorb before the first major turn ([diagnosing-a-world.md](../../../.claude/skills/story-world/references/diagnosing-a-world.md) section 3), never required one by one for every invented name.
+
+---
+
+## 3. From Subject & Domain Research to Lived-In World
+
+Use this filter whenever moving findings from `projects/<slug>/NOTES.md` (`## Domain & Subject Research`) into `world-vN.md` so real-world depth makes the setting convincing without turning scenes into textbook lectures:
+
+| Research Domain | What to Verify in `NOTES.md` | How It Shows on the Page (Reserve vs. Surface) |
+| --- | --- | --- |
+| **Physical setting & architecture** | Distances, travel times, sightlines, light, acoustics, bottlenecks, and failure points | Let layout constrain movement and create natural chokepoints instead of reciting blueprints. |
+| **Institutions & law** | Who signs off, what paperwork or proof counts, what bribes or loopholes exist, what penalties bite | Show one concrete procedure or dispute under stress rather than explaining the charter. |
+| **Professions & craft** | Real tools, shift schedules, occupational habits, physical wear, and insider shortcuts | Surface one lived-in gesture, tool check, or trade phrase with clear context edges while keeping the manual offstage. |
+| **History & social memory** | What past event still governs property, grudges, holidays, or taboos right now | Show one scar, worn mark, or avoided topic in passing—never a three-paragraph timeline. |
+| **Ecology & material limits** | Weather, seasons, fuel, water, food preservation, illness, and supply-chain fragility | Use material scarcity to set real stakes and ripple departures into everyday routines. |
+
+**Anti-lecture rule (reserve vs. surface):** Keep roughly **90%** of your Subject & Domain Research in reserve inside `projects/<slug>/NOTES.md` so every story choice stays consistent; let only roughly **10%** surface on the page through passing details, physical friction, and character competence.
+
+---
+
+## 4. What the Output Holds
+
+Write `projects/<slug>/artifacts/world-vN.md` in this order (keeping source pointers and craft reasoning inside `NOTES.md` and `DECISIONS.md` rather than inline bracket tags):
+
+1. **The world in one line, and the bounded arena.**
+2. **Subject & Domain Grounding:** 3–6 crisp bullets linking the key physical, institutional, professional, historical, and ecological constraints used here back to `projects/<slug>/NOTES.md` (`## Domain & Subject Research`), noting what stays in reserve vs. what reaches the surface.
+3. **The baseline and departures:** each departure's attention cost, everyday ripple, and stakes—keeping standing conditions explicitly inside the world's normal.
+4. **The places:** table mapping `Turn or Value | Place | What in the Place Expresses It`.
+5. **World business of its own and planned surplus.**
+6. **Group shorthand:** for each group, how much goes unsaid, passing unexplained terms (with context-edge check), load-bearing terms to decode, and the natural way in for each.
+7. **Reserve, surface, and open gaps; medium notes; guide plan (if the early attention budget warrants one).**
+8. **The symbol web:** table mapping `Symbol | Attached To | First Appearance | How Its Meaning Shifts | Final Return`.
+9. **`## Verify`:** consistency checks per Stage 03 `CONTEXT.md`.

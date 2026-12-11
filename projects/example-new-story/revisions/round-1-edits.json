@@ -1,0 +1,64 @@
+{
+  "source": "../artifacts/draft-v1.md",
+  "target": "../artifacts/draft-v2.md",
+  "edits": [
+    {
+      "id": "E1",
+      "find": "Maren felt a deep, complicated surge of grief and betrayal because Henrik had been like a father to her for twelve winters, and she understood why his pride and fear of losing the tramway had driven him to falsify the October safety record instead of telling the town council the hard truth. [from: scenes-v1 scene 2 beat 3] She hated the idea of ruining his name, yet she knew that loyalty could not hold up a steel cable in a winter storm.",
+      "replace": "Maren stood on the cold concrete floor with the notice between her thumbs until the paper shook slightly from the draft off the bullwheel shaft. [from: scenes-v1 scene 2 beat 3] Twelve winters of standing beside Henrik on this catwalk had taught her that steel never forgives a polite number, and Henrik had taught her that rule himself.",
+      "match": "one",
+      "expected_count": 1
+    },
+    {
+      "id": "E2",
+      "find": "Up at the pit rail, Tomasz shifted his boots and looked uncertain about what she meant to do next.",
+      "replace": "Up at the pit rail, Tomasz rested his steel calipers across the iron bar and rolled his yellow wax crayon slowly between his knuckles, waiting to see which rule she kept.",
+      "match": "one",
+      "expected_count": 1
+    },
+    {
+      "id": "E3",
+      "find": "She gripped both the drive rheostat wheel and the long iron service brake handle simultaneously while nudging the shunt motor forward in uneven jerks to ease the iced cabin over the sill, trying to keep the leather shoes from glazing while watching the meter dial climb past four hundred.",
+      "replace": "With her right hand she stepped the shunt rheostat wheel one deliberate notch at a time to crawl the iced cabin clear of the sill, while her left palm hovered light over the iron service brake so the cold leather shoes would not glaze against the drum.",
+      "match": "one",
+      "expected_count": 1
+    },
+    {
+      "id": "E4",
+      "find": "Then she slid the pen across the desk to Tomasz to sign the witness line, realizing that real honesty toward the living always matters far more than protecting a retired mentor's spotless legacy on a wall plaque. [from: scenes-v1 scene 3 beat 4]",
+      "replace": "Then she slid the pen across the desk to Tomasz, leaving the wet black ink drying beside Henrik's neat October zero while snow hissed steadily against the shutters. [from: scenes-v1 scene 3 beat 4]",
+      "match": "one",
+      "expected_count": 1
+    }
+  ],
+  "checks": {
+    "forbidden_patterns": [
+      {
+        "pattern": "deep, complicated surge of grief",
+        "scope": "story",
+        "label": "summarized emotion in scene 2"
+      },
+      {
+        "pattern": "uneven jerks",
+        "scope": "story",
+        "label": "muddled brake action in scene 3"
+      },
+      {
+        "pattern": "spotless legacy on a wall plaque",
+        "scope": "story",
+        "label": "over-explained closing moral"
+      }
+    ],
+    "sacred_lines": [
+      {
+        "file": "../artifacts/draft-v1.md",
+        "position": "first_story_line"
+      },
+      "\"Hold drive,\" Maren said.",
+      "\"After,\" Maren said, eyeing the red lockout padlock hanging on its brass hook beside the main breaker, \"we stop pretending the book is clean.\""
+    ],
+    "untouched_sections": [
+      "## 1. The Morning Sheave Check"
+    ]
+  }
+}

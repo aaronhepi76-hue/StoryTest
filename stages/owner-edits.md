@@ -1,8 +1,12 @@
-# Your edits to stage outputs
+# Your Edits to Stage Outputs
 
-The record of the changes you make to what a stage hands you, kept so that a change you keep making can be traced to the stage that keeps needing it. How it is used: `stages/how-stages-work.md`, section 8. One row per change. The agent adds the rows; you never need to. Rows are only added to; a row's last column is updated when its pattern is dealt with.
+This ledger records changes you make after a stage or finished package is handed over, so recurring adjustments can be traced back to the stage playbook or craft guide that keeps needing them. See [how-stages-work.md](how-stages-work.md) for how edit patterns trigger playbook improvements via [error-correction/SKILL.md](../.claude/skills/error-correction/SKILL.md).
 
-**Kind** is a few plain words naming what sort of change it was ("made her less articulate", "moved a reveal later", "cut a speech in half"), worded the same way each time the same sort comes back, so that a pattern shows. **Marker** is the marker on the passage you changed (`[from: ...]`), which names the contract step or reference that produced it. **Status** is one of: *one-off* (a change only you could make; nothing else to change), *watching* (could be part of a pattern), *proposed* (a change to a stage was proposed to you: say where), *changed* (in which commit, or which correction), *declined* (you chose to keep editing by hand, and why, if you said).
+The assistant logs rows automatically with `PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py diff-edits <slug>` (comparing saved baseline snapshots in `projects/<slug>/handed-over/` or `.baseline` folders against your edited files); you never need to fill rows in by hand. Existing rows are never deleted—only the **Status** column is updated when a pattern is resolved.
+
+- **Kind:** Plain summary of the change (for example, `"trimmed (-42w)"`, `"made her less articulate"`, or `"moved a reveal later"`), worded consistently so recurring patterns stand out.
+- **Marker:** Nearest internal stage or step trace note if present on a working draft, or `none` when comparing clean human-facing deliverables whose internal notes were stripped by `clean-view`.
+- **Status:** *one-off* (a personal taste choice for this story only), *watching* (possible recurring pattern), *proposed* (a playbook update was proposed—note where), *changed* (updated—note the commit or error-correction update), or *declined* (you prefer to keep adjusting this by hand).
 
 | Date | Project | Stage | File | Kind | Marker | Status |
 |---|---|---|---|---|---|---|

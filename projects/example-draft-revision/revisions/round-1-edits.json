@@ -1,0 +1,64 @@
+{
+  "source": "../artifacts/draft-v1.md",
+  "target": "../artifacts/draft-v2.md",
+  "edits": [
+    {
+      "id": "E1",
+      "find": "Clara had carried quiet anger toward Bea for six full years ever since Bea relocated to the coast and left every clinic visit, pharmacy run, and broken radiator call on Clara's calendar, and standing beside the piano made her feel how unfair it was that Bea could arrive at the end with tape guns and decide what stayed or sold. She wanted to say all of that aloud right now, but instead she kept her shoulders stiff and pretended to care only about the wire tension.",
+      "replace": "Behind her, a strip of brown packing tape tore off the roll with a dry snap. Clara kept her eyes on the brass tuning pins, counting six winters of unanswered Sunday messages in the pause between two flat notes before reaching for her rubber wedge.",
+      "match": "one",
+      "expected_count": 1
+    },
+    {
+      "id": "E2",
+      "find": "She wedged the mute strip between the steel strings and cranked the tuning wrench quickly clockwise and back without seating the pin into the beech block while striking the key three times at once to hear the unison settle.",
+      "replace": "She pressed a red rubber wedge firmly between the outer strings of the middle A unison, fit the star tip onto the center pin, and drew the pitch slightly sharp before settling the hammer back into the beech block with a light counter-clockwise seat so the wire would not slip overnight.",
+      "match": "one",
+      "expected_count": 1
+    },
+    {
+      "id": "E3",
+      "find": "Inside the shallow compartment lay three folded sheets of sheet music and a yellowed carbon receipt dated October 1984. Bea reached past her, picked up the receipt, and read it silently while standing next to the piano bench, feeling surprised and guilty about what her mother had quietly paid for years ago.",
+      "replace": "Inside the shallow compartment lay three clothbound hymn books and a yellowed carbon receipt dated October 1984. Bea drew the thin slip out between thumb and forefinger, stood very still beside the propped bench lid, and smoothed the creased fold against her palm twice before speaking.",
+      "match": "one",
+      "expected_count": 1
+    },
+    {
+      "id": "E4",
+      "find": "She lowered the fallboard over the ivory keys, latched her leather roll, and realized both sisters finally understood that their mother's steady love had been hidden inside the old upright piano all along.",
+      "replace": "She lowered the fallboard gently over the ivory keys, buckled the leather roll shut, and left the brass paperweight resting beside the folded receipt on the music desk.",
+      "match": "one",
+      "expected_count": 1
+    }
+  ],
+  "checks": {
+    "forbidden_patterns": [
+      {
+        "pattern": "carried quiet anger toward Bea for six full years",
+        "scope": "story",
+        "label": "over-explained six-year resentment"
+      },
+      {
+        "pattern": "cranked the tuning wrench quickly",
+        "scope": "story",
+        "label": "inaccurate pin-seating mechanics"
+      },
+      {
+        "pattern": "hidden inside the old upright piano all along",
+        "scope": "story",
+        "label": "over-explained moral closing"
+      }
+    ],
+    "sacred_lines": [
+      {
+        "file": "../artifacts/draft-v1.md",
+        "position": "first_story_line"
+      },
+      "\"A maple hammer does not weigh nothing,\" Clara answered, stepping past the stacked bookshelves into the front room. \"And you said the movers come Thursday at eight.\"",
+      "\"The pinblock is tight,\" Clara said, not looking up. \"She kept a porcelain bowl of water inside the bottom case every winter. Look at the rim.\""
+    ],
+    "untouched_sections": [
+      "## 1. The Stairwell and the Key"
+    ]
+  }
+}

@@ -60,6 +60,33 @@ class Tier2NegativeTests(E2ETestCase):
         )
         return workflow_tool, tmp_repo
 
+    def _copy_and_verify_deliverable_baseline(self, slug: str, tmp_dir: Path) -> tuple:
+        src_proj = self.require_dir(f"projects/{slug}")
+        workflow_tool = self.require_file("scripts/workflow_tool.py")
+        dst_proj = tmp_dir / slug
+        copy_dir_for_mutation(src_proj, dst_proj)
+        base_proc = run_python(
+            workflow_tool,
+            ["validate-deliverable", slug, "--projects-dir", str(tmp_dir), "--json"],
+            cwd=self.repo_root,
+        )
+        base_json = parse_json_stdout(
+            self,
+            base_proc,
+            required_keys=("ok", "errors"),
+            context=f"baseline validate-deliverable on copied projects/{slug}",
+        )
+        self.assertEqual(
+            base_proc.returncode,
+            0,
+            f"Baseline projects/{slug} must pass validate-deliverable before single-fault negative probe: {base_json['errors']}",
+        )
+        self.assertTrue(
+            base_json["ok"],
+            f"Baseline projects/{slug} must report ok=True before single-fault negative probe: {base_json['errors']}",
+        )
+        return workflow_tool, dst_proj
+
     # =========================================================================
     # Feature F1 — Repo De-Cluttering & Legacy Gate Negatives (6 Tests)
     # =========================================================================
@@ -289,9 +316,21 @@ class Tier2NegativeTests(E2ETestCase):
             tmp_readme = tmp_path / "README.md"
             tmp_allowed = tmp_path / "overlap-allowed.txt"
             shutil.copy2(live_readme, tmp_readme)
+            shutil.copy2(live_allowed, tmp_allowed)
             make_tree_writable(tmp_path)
+
+            base_proc = run_python(
+                overlap_script, ["--check-allowed-list", str(tmp_readme), str(tmp_allowed)], cwd=self.repo_root
+            )
+            assert_no_traceback(self, base_proc, "overlap_check.py --check-allowed-list baseline")
+            self.assertEqual(
+                base_proc.returncode,
+                0,
+                f"Baseline overlap-allowed.txt must pass --check-allowed-list before smuggling probe:\n{base_proc.stdout}\n{base_proc.stderr}",
+            )
+
             tmp_allowed.write_text(
-                live_allowed.read_text(encoding="utf-8") + "\nsmuggled unregistered eight word book phrase here\n",
+                tmp_allowed.read_text(encoding="utf-8") + "\nsmuggled unregistered eight word book phrase here\n",
                 encoding="utf-8",
             )
             proc = run_python(
@@ -306,6 +345,11 @@ class Tier2NegativeTests(E2ETestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_kept = Path(tmp) / "kept-cases"
             copy_dir_for_mutation(kept_src, tmp_kept)
+            self.assertEqual(
+                verify_kept_cases_dir(tmp_kept, check_digests=False),
+                [],
+                "Baseline kept-cases copy must pass integrity check before single-fault negative probes",
+            )
 
             c11 = tmp_kept / "11-two-versions-which-is-better.md"
             c11_txt = c11.read_text(encoding="utf-8")
@@ -972,8 +1016,24 @@ class Tier2NegativeTests(E2ETestCase):
         workflow_tool = self.require_file("scripts/workflow_tool.py")
         with tempfile.TemporaryDirectory() as tmp:
             bad_readme = Path(tmp) / "README.md"
+            orig_readme = readme.read_text(encoding="utf-8")
+            bad_readme.write_text(orig_readme, encoding="utf-8")
+            base_proc = run_python(workflow_tool, ["check-jargon", str(bad_readme), "--json"], cwd=self.repo_root)
+            base_payload = parse_json_stdout(
+                self, base_proc, required_keys=("ok", "violations"), context="baseline check-jargon on README copy"
+            )
+            self.assertEqual(
+                base_proc.returncode,
+                0,
+                f"Baseline README.md copy must pass check-jargon before jargon injection: {base_payload}",
+            )
+            self.assertTrue(
+                base_payload["ok"],
+                f"Baseline README.md copy must report ok=True before jargon injection: {base_payload}",
+            )
+
             bad_readme.write_text(
-                readme.read_text(encoding="utf-8")
+                orig_readme
                 + "\nThe subagent passes the departure gap through the LLM context window [from: 01 step 2].\n",
                 encoding="utf-8",
             )
@@ -1117,11 +1177,25 @@ class Tier2NegativeTests(E2ETestCase):
         with tempfile.TemporaryDirectory() as tmp:
             _, tmp_repo = self._prepare_clean_temp_repo(Path(tmp))
 
+            base_maps = run_python(check_maps, [str(tmp_repo)], cwd=self.repo_root)
+            assert_no_traceback(self, base_maps, "baseline check_maps.py on temp mirror")
+            self.assertEqual(
+                base_maps.returncode,
+                0,
+                f"Baseline repo must pass check_maps.py before single-fault negative probes:\n{base_maps.stdout}\n{base_maps.stderr}",
+            )
+
             # (a) Orphan reference file under plot/references/
             orphan = tmp_repo / ".claude" / "skills" / "plot" / "references" / "orphan-module.md"
             orphan.write_text("# Orphan Reference\n", encoding="utf-8")
             p_orphan = run_python(check_maps, [str(tmp_repo)], cwd=self.repo_root)
             assert_clean_failure(self, p_orphan, "unmapped orphan reference")
+            orphan_out = p_orphan.stdout + "\n" + p_orphan.stderr
+            self.assertIn(
+                "orphan-module.md",
+                orphan_out,
+                f"check_maps.py failure must specifically cite planted orphan-module.md:\n{orphan_out}",
+            )
             orphan.unlink()
 
             # (b) Broken section 99 pointer in character/SKILL.md
@@ -1130,6 +1204,17 @@ class Tier2NegativeTests(E2ETestCase):
             char_skill.write_text(orig_char + "\nSee `references/opponents.md`, section 99.\n", encoding="utf-8")
             p_sec = run_python(check_maps, [str(tmp_repo)], cwd=self.repo_root)
             assert_clean_failure(self, p_sec, "broken section 99 pointer")
+            sec_out = p_sec.stdout + "\n" + p_sec.stderr
+            self.assertIn(
+                "opponents.md",
+                sec_out,
+                f"check_maps.py failure must specifically cite opponents.md:\n{sec_out}",
+            )
+            self.assertIn(
+                "section 99",
+                sec_out,
+                f"check_maps.py failure must specifically cite section 99:\n{sec_out}",
+            )
             char_skill.write_text(orig_char, encoding="utf-8")
 
             # (c) Desynchronized <!-- shared: ... --> block across character/SKILL.md and dialogue/SKILL.md
@@ -1147,6 +1232,12 @@ class Tier2NegativeTests(E2ETestCase):
             )
             p_shared = run_python(check_maps, [str(tmp_repo)], cwd=self.repo_root)
             assert_clean_failure(self, p_shared, "desynchronized shared block")
+            shared_out = p_shared.stdout + "\n" + p_shared.stderr
+            self.assertIn(
+                "probe-sync",
+                shared_out,
+                f"check_maps.py failure must specifically cite planted probe-sync block:\n{shared_out}",
+            )
 
     # =========================================================================
     # Feature F9 — Plain-Language & Multi-Proposal Engine Negatives (6 Tests)
@@ -1355,36 +1446,59 @@ class Tier2NegativeTests(E2ETestCase):
 
     @e2e_test("T2-F10-01", tier=2, feature="F10")
     def test_neg_f10_01_copied_example_new_story_fails_validation_when_proposal_3_deleted(self):
-        src_proj = self.require_dir("projects/example-new-story")
-        workflow_tool = self.require_file("scripts/workflow_tool.py")
         with tempfile.TemporaryDirectory() as tmp:
-            dst_proj = Path(tmp) / "example-new-story"
-            copy_dir_for_mutation(src_proj, dst_proj)
+            workflow_tool, dst_proj = self._copy_and_verify_deliverable_baseline("example-new-story", Path(tmp))
             prop_path = self.require_file(dst_proj / "PROPOSALS.md")
-            prop_path.write_text(
-                delete_h2_section(prop_path.read_text(encoding="utf-8"), r"^##\s+Proposal\s+3\b"),
-                encoding="utf-8",
+            original = prop_path.read_text(encoding="utf-8")
+            mutated = delete_h2_section(original, r"^##\s+Proposal\s+3\b")
+            self.assertNotEqual(
+                mutated,
+                original,
+                "Expected ## Proposal 3 section to exist in example-new-story/PROPOSALS.md before deletion",
             )
+            prop_path.write_text(mutated, encoding="utf-8")
             proc = run_python(
                 workflow_tool,
                 ["validate-deliverable", "example-new-story", "--projects-dir", tmp, "--json"],
                 cwd=self.repo_root,
             )
             assert_clean_failure(self, proc, "example-new-story with Proposal 3 deleted")
-            self.assertFalse(parse_json_stdout(self, proc, required_keys=("ok",))["ok"])
+            payload = parse_json_stdout(self, proc, required_keys=("ok", "checks", "errors"))
+            self.assertFalse(payload["ok"])
+            if "proposals_structure" in payload["checks"]:
+                self.assertFalse(
+                    payload["checks"]["proposals_structure"],
+                    f"Expected proposals_structure=False when Proposal 3 deleted: {payload}",
+                )
+            self.assertTrue(
+                any("proposal" in err.lower() for err in payload["errors"]),
+                f"Expected proposal-count/structure failure when Proposal 3 deleted: {payload['errors']}",
+            )
 
     @e2e_test("T2-F10-02", tier=2, feature="F10")
     def test_neg_f10_02_copied_example_new_story_fails_validation_when_proposals_homogenized(self):
-        src_proj = self.require_dir("projects/example-new-story")
-        workflow_tool = self.require_file("scripts/workflow_tool.py")
         with tempfile.TemporaryDirectory() as tmp:
-            dst_proj = Path(tmp) / "example-new-story"
-            copy_dir_for_mutation(src_proj, dst_proj)
+            workflow_tool, dst_proj = self._copy_and_verify_deliverable_baseline("example-new-story", Path(tmp))
             prop_path = self.require_file(dst_proj / "PROPOSALS.md")
             raw = prop_path.read_text(encoding="utf-8")
             proposals = extract_proposals(raw)
             self.assertGreaterEqual(len(proposals), 2)
-            homogenized = replace_h2_section(raw, r"^##\s+Proposal\s+2\b", proposals[1][0], proposals[0][1])
+            coord_pat = re.compile(
+                r"(?im)^[ \t]*(?:[-*+]\s*)?[*_]{0,2}(?:Design[- ]Space\s+|Structural\s+|Axis\s+|Axes\s+)?(?:Coordinates?|Axes):?[*_]{0,2}[ \t]*:?[ \t]*[^\r\n]+$"
+            )
+            m_p1_coord = coord_pat.search(proposals[0][1])
+            m_p2_coord = coord_pat.search(proposals[1][1])
+            self.assertIsNotNone(m_p1_coord, "Proposal 1 must declare Design-Space Coordinates")
+            self.assertIsNotNone(m_p2_coord, "Proposal 2 must declare Design-Space Coordinates")
+            self.assertNotEqual(
+                m_p1_coord.group(0).strip().lower(),
+                m_p2_coord.group(0).strip().lower(),
+                "Proposal 1 and Proposal 2 must declare distinct Design-Space Coordinates before homogenization probe",
+            )
+            # Clone Proposal 1 prose into Proposal 2 while preserving Proposal 2's distinct Design-Space Coordinates
+            # so this test exercises the Jaccard >= 0.72 homogenization detector independently of duplicate coordinates.
+            cloned_body = coord_pat.sub(lambda _m: m_p2_coord.group(0), proposals[0][1], count=1)
+            homogenized = replace_h2_section(raw, r"^##\s+Proposal\s+2\b", proposals[1][0], cloned_body)
             prop_path.write_text(homogenized, encoding="utf-8")
 
             proc = run_python(
@@ -1393,15 +1507,22 @@ class Tier2NegativeTests(E2ETestCase):
                 cwd=self.repo_root,
             )
             assert_clean_failure(self, proc, "example-new-story with Proposal 2 cloned from Proposal 1")
-            self.assertFalse(parse_json_stdout(self, proc, required_keys=("ok",))["ok"])
+            payload = parse_json_stdout(self, proc, required_keys=("ok", "checks", "errors"))
+            self.assertFalse(payload["ok"])
+            if "proposals_distinctness" in payload["checks"]:
+                self.assertFalse(
+                    payload["checks"]["proposals_distinctness"],
+                    f"Expected proposals_distinctness=False on Jaccard homogenization: {payload}",
+                )
+            self.assertTrue(
+                any("jaccard" in err.lower() for err in payload["errors"]),
+                f"Expected Jaccard >= 0.72 homogenization error in validator output: {payload['errors']}",
+            )
 
     @e2e_test("T2-F10-03", tier=2, feature="F10")
     def test_neg_f10_03_copied_example_draft_revision_fails_validation_when_jargon_injected_into_deliverable(self):
-        src_proj = self.require_dir("projects/example-draft-revision")
-        workflow_tool = self.require_file("scripts/workflow_tool.py")
         with tempfile.TemporaryDirectory() as tmp:
-            dst_proj = Path(tmp) / "example-draft-revision"
-            copy_dir_for_mutation(src_proj, dst_proj)
+            workflow_tool, dst_proj = self._copy_and_verify_deliverable_baseline("example-draft-revision", Path(tmp))
             summary = self.require_file(dst_proj / "SUMMARY.md")
             jargon_line = "\nThis scene closes the departure gap on the terror rung [from: 06 step 4].\n"
             summary.write_text(summary.read_text(encoding="utf-8") + jargon_line, encoding="utf-8")
@@ -1414,15 +1535,16 @@ class Tier2NegativeTests(E2ETestCase):
                 cwd=self.repo_root,
             )
             assert_clean_failure(self, proc, "example-draft-revision with injected jargon")
-            self.assertFalse(parse_json_stdout(self, proc, required_keys=("ok",))["ok"])
+            payload = parse_json_stdout(self, proc, required_keys=("ok", "checks", "errors"))
+            self.assertFalse(payload["ok"])
+            for jkey in ("jargon_clean", "jargon_free"):
+                if jkey in payload["checks"]:
+                    self.assertFalse(payload["checks"][jkey], f"Expected {jkey}=False on injected jargon: {payload}")
 
     @e2e_test("T2-F10-04", tier=2, feature="F10")
     def test_neg_f10_04_copied_example_draft_revision_fails_validation_when_round_dropped_to_1_or_lens_deleted(self):
-        src_proj = self.require_dir("projects/example-draft-revision")
-        workflow_tool = self.require_file("scripts/workflow_tool.py")
         with tempfile.TemporaryDirectory() as tmp:
-            dst_proj = Path(tmp) / "example-draft-revision"
-            copy_dir_for_mutation(src_proj, dst_proj)
+            workflow_tool, dst_proj = self._copy_and_verify_deliverable_baseline("example-draft-revision", Path(tmp))
             state_path = self.require_file(dst_proj / "STATE.md")
             state_path.write_text(
                 update_state_field(state_path.read_text(encoding="utf-8"), "Iteration Round", "1 / 3"),
@@ -1434,7 +1556,17 @@ class Tier2NegativeTests(E2ETestCase):
                 cwd=self.repo_root,
             )
             assert_clean_failure(self, proc, "example-draft-revision dropped to Round 1 / 3")
-            self.assertFalse(parse_json_stdout(self, proc, required_keys=("ok",))["ok"])
+            payload = parse_json_stdout(self, proc, required_keys=("ok", "checks", "errors"))
+            self.assertFalse(payload["ok"])
+            if "iteration_rounds_and_lenses" in payload["checks"]:
+                self.assertFalse(
+                    payload["checks"]["iteration_rounds_and_lenses"],
+                    f"Expected iteration_rounds_and_lenses=False when dropped to Round 1: {payload}",
+                )
+            self.assertTrue(
+                any("round" in err.lower() for err in payload["errors"]),
+                f"Expected round >= 2 error when dropped to Round 1: {payload['errors']}",
+            )
 
     @e2e_test("T2-F10-05", tier=2, feature="F10")
     def test_neg_f10_05_copied_example_draft_revision_exact_edit_order_rejects_sacred_line_corruption(self):
