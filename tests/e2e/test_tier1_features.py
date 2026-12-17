@@ -202,7 +202,7 @@ class Tier1FeatureTests(E2ETestCase):
         self.assertEqual(
             set(listed_map.keys()),
             set(FROZEN_THEORY_DIGESTS.keys()),
-            f"frozen-files.txt must list strictly the 4 owner theories, got {sorted(listed_map.keys())}",
+            f"frozen-files.txt must list strictly the 6 owner theories, got {sorted(listed_map.keys())}",
         )
         for rel_path, expected_sha in FROZEN_THEORY_DIGESTS.items():
             f_path = self.require_file(rel_path)
@@ -227,7 +227,14 @@ class Tier1FeatureTests(E2ETestCase):
         readme = self.require_file("sources/README.md")
         text = readme.read_text(encoding="utf-8")
         self.assertNotIn("../foundations/", text, "sources/README.md still links to deleted ../foundations/")
-        for needle in ("implied-world-theory.md", "gap-theory-of-narrative.md", "anticipation-theory.md", "bond-theory.md"):
+        for needle in (
+            "implied-world-theory.md",
+            "gap-theory-of-narrative.md",
+            "anticipation-theory.md",
+            "bond-theory.md",
+            "affective-resonance-theory.md",
+            "circumstance-and-agency-theory.md",
+        ):
             self.assertIn(needle, text, f"sources/README.md missing owner theory {needle}")
         for author in ("Egri", "Truby", "McKee", "2603.16021", "Jaynes"):
             self.assertIn(author, text, f"sources/README.md missing provenance entry for {author}")
@@ -1100,7 +1107,7 @@ class Tier1FeatureTests(E2ETestCase):
 
     @e2e_test("T1-F9-04", tier=1, feature="F9")
     def test_f9_04_craft_skills_reply_sections_dejargoned_and_dead_story_critique_removed(self):
-        craft_skills = ("character", "dialogue", "genre", "plot", "story-world")
+        craft_skills = ("character", "dialogue", "emotion-and-circumstance", "genre", "plot", "screenplay", "story-world")
         for skill in craft_skills:
             skill_dir = self.require_dir(f".claude/skills/{skill}")
             for md_file in sorted(skill_dir.rglob("*.md")):

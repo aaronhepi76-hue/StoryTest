@@ -82,7 +82,7 @@ import re
 import shutil
 import sys
 
-VALID_MODES = ("new-story", "revise-draft", "craft-diagnosis", "compare-drafts")
+VALID_MODES = ("new-story", "revise-draft", "craft-diagnosis", "compare-drafts", "story-to-screenplay")
 VALID_RUN_MODES = ("unaided", "interactive")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 VERIFY_RE = re.compile(r"^##\\s+Verify(?:\\s*\\[from:[^\\]]*\\])?\\s*$", re.IGNORECASE)
@@ -229,6 +229,11 @@ def cmd_init(args) -> int:
         print("ERROR: --max-rounds must be >= 1", file=sys.stderr)
         return 1
 
+    from_slug = getattr(args, "from_project", None)
+    if from_slug is not None and args.mode != "story-to-screenplay":
+        print("ERROR: --from-project requires story-to-screenplay", file=sys.stderr)
+        return 1
+
     root = repo_root_default()
     projects_dir = Path(args.projects_dir).resolve() if args.projects_dir else (root / "projects")
     proj_dir = (projects_dir / slug).resolve()
@@ -238,6 +243,20 @@ def cmd_init(args) -> int:
     if proj_dir.exists() and not args.force:
         print(f"ERROR: workspace already exists: {proj_dir} (pass --force to overwrite)", file=sys.stderr)
         return 1
+
+    src_story = None
+    if from_slug:
+        src_p = (projects_dir / from_slug).resolve()
+        if not src_p.is_dir():
+            print(f"ERROR: missing source project: {from_slug}", file=sys.stderr)
+            return 1
+        cands = [p for p in sorted((src_p / "deliverables").glob("*.md")) if p.name.lower() != "readme.md"]
+        if not cands:
+            cands = sorted((src_p / "artifacts").glob("draft-v*.md"))
+        if not cands:
+            print(f"ERROR: no prose draft in {from_slug}", file=sys.stderr)
+            return 1
+        src_story = clean_view_text(cands[-1].read_text(encoding="utf-8"))
 
     req_text = args.request or ""
     if args.request_file:
@@ -250,6 +269,8 @@ def cmd_init(args) -> int:
     proj_dir.mkdir(parents=True, exist_ok=True)
     for sub in ("artifacts", "critiques", "revisions", "deliverables"):
         (proj_dir / sub).mkdir(parents=True, exist_ok=True)
+    if src_story is not None:
+        (proj_dir / "artifacts" / "source-story-v1.md").write_text(src_story, encoding="utf-8")
 
     (proj_dir / "request.md").write_text((req_text.strip() or f"Story request for {slug}.") + "\\n", encoding="utf-8")
     tmpl_dir = root / "templates"
@@ -684,6 +705,8 @@ def cmd_check_repo(args) -> int:
         "sources/gap-theory-of-narrative.md",
         "sources/anticipation-theory.md",
         "sources/bond-theory.md",
+        "sources/affective-resonance-theory.md",
+        "sources/circumstance-and-agency-theory.md",
     }
     if not frozen_list.is_file():
         checks["frozen_theories"] = False
@@ -779,7 +802,7 @@ def cmd_check_repo(args) -> int:
         root / "stages" / "how-stages-work.md",
     ]
     if stages_dir.is_dir():
-        active_files.extend(sorted(stages_dir.glob("0*/CONTEXT.md")))
+        active_files.extend(sorted(stages_dir.glob("[01]*/CONTEXT.md")))
     for af in active_files:
         if af.is_file():
             atxt = af.read_text(encoding="utf-8", errors="replace")
@@ -808,6 +831,7 @@ def main(argv=None) -> int:
     p_init = sub.add_parser("init")
     p_init.add_argument("slug")
     p_init.add_argument("--mode", required=True)
+    p_init.add_argument("--from-project")
     req_grp = p_init.add_mutually_exclusive_group()
     req_grp.add_argument("--request", default="")
     req_grp.add_argument("--request-file")
@@ -1069,7 +1093,9 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
         "- [implied-world-theory.md](implied-world-theory.md)\n"
         "- [gap-theory-of-narrative.md](gap-theory-of-narrative.md)\n"
         "- [anticipation-theory.md](anticipation-theory.md)\n"
-        "- [bond-theory.md](bond-theory.md)\n\n"
+        "- [bond-theory.md](bond-theory.md)\n"
+        "- [affective-resonance-theory.md](affective-resonance-theory.md)\n"
+        "- [circumstance-and-agency-theory.md](circumstance-and-agency-theory.md)\n\n"
         "## Registered works\n\n"
         "| Author and title | Stored? | 8+-word spans |\n"
         "| --- | --- | --- |\n"
@@ -1084,7 +1110,7 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
         encoding="utf-8",
     )
 
-    # 3. kept-cases/01..11 + clean kept-cases/README.md
+    # 3. kept-cases/01..14 + clean kept-cases/README.md
     (tmp_root / "kept-cases").mkdir(parents=True, exist_ok=True)
     case_links = []
     for rel_case in sorted(KEPT_CASE_DIGESTS):
@@ -1111,6 +1137,8 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
         f"{FROZEN_THEORY_DIGESTS['sources/gap-theory-of-narrative.md']}  sources/gap-theory-of-narrative.md  added 1d2ed3c",
         f"{FROZEN_THEORY_DIGESTS['sources/anticipation-theory.md']}  sources/anticipation-theory.md  added f48aea1",
         f"{FROZEN_THEORY_DIGESTS['sources/bond-theory.md']}  sources/bond-theory.md  added e4fda05",
+        f"{FROZEN_THEORY_DIGESTS['sources/affective-resonance-theory.md']}  sources/affective-resonance-theory.md  added f4512e3",
+        f"{FROZEN_THEORY_DIGESTS['sources/circumstance-and-agency-theory.md']}  sources/circumstance-and-agency-theory.md  added 34745f3",
     ]
     (err_dir / "frozen-files.txt").write_text("\n".join(frozen_lines) + "\n", encoding="utf-8")
     chk_frozen_dst = err_dir / "scripts" / "check_frozen_files.py"
@@ -1215,6 +1243,29 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
     )
     _write_skill(
         skills_root,
+        "emotion-and-circumstance",
+        "Full human emotional range, mood maintenance, and agency inside diverse constraints.",
+        {
+            "emotional-spectrum.md": "# Emotional Spectrum\n\n## 1. Mixed Feeling\n\nAvoid flat single-note states.\n",
+            "mood-and-maintenance.md": "# Mood and Maintenance\n\n## 1. Pace Turns\n\nEarn every contrast.\n",
+            "diverse-circumstances.md": "# Diverse Circumstances\n\n## 1. Systemic Constraint\n\nShow bounded choice without clichés.\n",
+        },
+        extra_body="Explain plain-language emotion and circumstance trade-offs without insider codes.",
+    )
+    _write_skill(
+        skills_root,
+        "screenplay",
+        "Fountain formatting, actors-and-camera externalization, and prose-to-screen adaptation.",
+        {
+            "fountain-and-page-craft.md": "# Fountain Page Craft\n\n## 1. Lean Beats\n\nKeep action concise.\n",
+            "prose-to-screen-adaptation.md": "# Adaptation\n\n## 1. Externalize\n\nShow feelings in action and prop choices.\n",
+            "sequences-and-visual-scenes.md": "# Sequences\n\n## 1. Sound and Picture\n\nUse observable action.\n",
+            "diagnosing-a-screenplay.md": "# Diagnosing a Script\n\n## 1. Flag Unfilmables\n\nNever instruct camera thought states.\n",
+        },
+        extra_body="Translate prose interiority into plain actors-and-camera externalizations with clear trade-offs.",
+    )
+    _write_skill(
+        skills_root,
         "hard-to-vary",
         "Counterfactual stress-testing of story choices in plain English.",
         {
@@ -1236,7 +1287,7 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
     )
     (tmp_root / ".claude" / "settings.json").write_text('{"permissions": {"allow": []}}\n', encoding="utf-8")
 
-    # 5. stages/01..09, how-stages-work.md, plain-language-guide.md, owner-edits.md, apply_exact_edits.py
+    # 5. stages/01..10, how-stages-work.md, plain-language-guide.md, owner-edits.md, apply_exact_edits.py
     stages_root = tmp_root / "stages"
     stages_root.mkdir(parents=True, exist_ok=True)
     (stages_root / "how-stages-work.md").write_text(
@@ -1279,14 +1330,16 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
         "07-dialogue": "dialogue-passes.md",
         "08-critique": "critique-rounds.md",
         "09-revision": "revision-log.md",
+        "10-screenplay": "screenplay-and-adaptation-worksheet.md",
     }
-    for sname in EXPECTED_STAGES:
+    for idx, sname in enumerate(EXPECTED_STAGES):
         sdir = stages_root / sname
         (sdir / "references").mkdir(parents=True, exist_ok=True)
         wks = stage_worksheets[sname]
+        next_stg = EXPECTED_STAGES[idx + 1] if idx + 1 < len(EXPECTED_STAGES) else "08-critique"
         extra = ""
         if sname in {"01-brief-and-premise", "03-world-and-symbols"}:
-            extra = "Run explicit Subject & Domain Research into `NOTES.md` and generate >= 3 orthogonal proposals across all four workflow modes."
+            extra = "Run explicit Subject & Domain Research into `NOTES.md` and generate >= 3 orthogonal proposals across all five workflow modes."
         elif sname == "08-critique":
             extra = (
                 "Run four sequential single-agent clean-room lenses on `clean-view` output: "
@@ -1299,12 +1352,14 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
                 "Apply prose changes via `stages/09-revision/scripts/apply_exact_edits.py` preserving writer voice and `sacred_lines`, "
                 "capped at 2-3 rounds under the Final-Round Stopping Rule."
             )
+        elif sname == "10-screenplay":
+            extra = "Build Fountain screenplay (`artifacts/screenplay-vN.fountain`) and check with `scripts/screenplay_tool.py check --strict`."
         (sdir / "CONTEXT.md").write_text(
             f"# Stage {sname}\n\n"
             "## Inputs\n\nRead `projects/<slug>/STATE.md` and `NOTES.md`.\n\n"
             f"## Process\n\nFollow [references/{wks}](references/{wks}). {extra}\n\n"
             "## Outputs\n\nWrite versioned files under `projects/<slug>/artifacts/`.\n\n"
-            "## Verify\n\nCheck `scripts/workflow_tool.py status <slug>`.\n",
+            f"## Verify\n\nCheck `scripts/workflow_tool.py status <slug>`. Next: [{next_stg}](../{next_stg}/CONTEXT.md).\n",
             encoding="utf-8",
         )
         (sdir / "references" / wks).write_text(f"# Worksheet: {wks}\n\n{extra}\n", encoding="utf-8")
@@ -1399,13 +1454,13 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
     (tmp_root / "WORKFLOW.md").write_text(
         "# StoryTest Single-Agent Iterative Workflow\n\n"
         "## Operating Modes\n\n"
-        "Supports four modes in `projects/<slug>/` via `python3 scripts/workflow_tool.py`: "
-        "`new-story`, `revise-draft`, `craft-diagnosis`, and `compare-drafts`.\n\n"
+        "Supports five modes in `projects/<slug>/` via `python3 scripts/workflow_tool.py`: "
+        "`new-story`, `revise-draft`, `craft-diagnosis`, `compare-drafts`, and `story-to-screenplay`.\n\n"
         "## Two-Tier Ambiguity Recovery & Missing-Input Boundary\n\n"
         "Proceed unaided using defaults in [_config/writer.md](_config/writer.md): minor missing details become "
         "reversible working assumptions in `NOTES.md`, while major creative forks become >= 3 orthogonal proposals "
         "in `PROPOSALS.md`. Opt-in `interactive` and `spoiler-free` modes are supported. If a user requests "
-        "`revise-draft` or `compare-drafts` when the draft text was omitted or not provided, report the missing "
+        "`revise-draft`, `compare-drafts`, or `story-to-screenplay` when the required draft or source project was omitted or not provided, report the missing "
         "input cleanly rather than inventing prose.\n\n"
         "## Subject & Domain Research, Four Clean-Room Lenses & Convergence Stopping Rule\n\n"
         "Log Subject and Domain Research in `NOTES.md`. Run 2-3 passes across four sequential lenses on "
@@ -1417,7 +1472,7 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
     )
     (tmp_root / "CONTEXT.md").write_text(
         "# Request Router\n\n"
-        "Map incoming prompts to `new-story`, `revise-draft`, `craft-diagnosis`, or `compare-drafts` in "
+        "Map incoming prompts to `new-story`, `revise-draft`, `craft-diagnosis`, `compare-drafts`, or `story-to-screenplay` in "
         "[WORKFLOW.md](WORKFLOW.md), load only needed `stages/` contracts and `.claude/skills/` references, "
         "and report missing input cleanly if a revision request arrives with no draft attached.\n",
         encoding="utf-8",
@@ -1492,6 +1547,7 @@ def build_compliant_repo(tmp_root: Path, real_repo_root: Path) -> Path:
     scripts_dir.mkdir(parents=True, exist_ok=True)
     (scripts_dir / "workflow_tool.py").write_text(REFERENCE_WORKFLOW_TOOL, encoding="utf-8")
     (scripts_dir / "test_workflow_tool.py").write_text(REFERENCE_WORKFLOW_TOOL_TESTS, encoding="utf-8")
+    shutil.copy2(real_repo_root / "scripts" / "screenplay_tool.py", scripts_dir / "screenplay_tool.py")
 
     # 8. projects/ portfolio: README.md, unseen-orchard, example-new-story, example-draft-revision
     projects_dir = tmp_root / "projects"

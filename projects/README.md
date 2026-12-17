@@ -6,12 +6,13 @@ To start a fresh workspace or check an existing one, use [`scripts/workflow_tool
 
 ## Worked Reference Runs (Unaided Single-Agent Examples)
 
-These two complete projects show how the workflow operates from start to finish without human intervention in the middle of a pass. Each completes two full critique-and-revision rounds across all four reading lenses, compares three genuinely distinct structural options side by side, explains every choice in everyday cause-and-effect language, and delivers a clean story manuscript with all working tags stripped out.
+These three complete projects show how the workflow operates from start to finish without human intervention in the middle of a pass. Each completes two full critique-and-revision rounds across all four reading lenses, compares three genuinely distinct structural options side by side, explains every choice in everyday cause-and-effect language, and delivers a clean reader-ready manuscript with all working tags stripped out.
 
 | Project Folder | Workflow Mode | What It Demonstrates | Start Here |
 | --- | --- | --- | --- |
 | [`example-new-story`](example-new-story/) | `new-story` | Building an original short story (*The Winter Cableway*) from an open-ended seed: real domain research on winter aerial tramways, locked creative axes, three contrasting plot proposals with a side-by-side comparison table, full planning artifacts, two clean-room critique rounds, exact line-level revisions, and a clean reader deliverable. | [Executive Summary](example-new-story/SUMMARY.md) · [Proposals](example-new-story/PROPOSALS.md) · [Final Story](example-new-story/deliverables/draft-v2.md) |
 | [`example-draft-revision`](example-draft-revision/) | `revise-draft` | Revising a supplied original short story (*The Upright in Room 4B*) while guarding the author's voice: untouched baseline prose, measured voice and paragraph preservation record, three distinct revision paths, sound-scene protection on the opening, verified exact edits that keep sacred lines intact, and a clean reader deliverable. | [Executive Summary](example-draft-revision/SUMMARY.md) · [Proposals](example-draft-revision/PROPOSALS.md) · [Revised Story](example-draft-revision/deliverables/draft-v2.md) |
+| [`example-story-to-screenplay`](example-story-to-screenplay/) | `story-to-screenplay` | Adapting [`example-new-story`](example-new-story/) cleanly into an actors-and-camera Fountain screenplay (`--from-project example-new-story`): visual/sound externalization of prose interiority, three orthogonal adaptation proposals, a Stage 10 adaptation map, exact surgical edits locking four sound scenes in `.fountain`, and a strict-checked Fountain deliverable. | [Executive Summary](example-story-to-screenplay/SUMMARY.md) · [Proposals](example-story-to-screenplay/PROPOSALS.md) · [Final Screenplay](example-story-to-screenplay/deliverables/screenplay-v2.fountain) |
 
 ## Archived Historical Project (Spoiler-Free)
 

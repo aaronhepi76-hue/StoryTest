@@ -373,3 +373,56 @@ All of these are put to the owner together under S13 in the questions file; an i
 15. **Suspense** has three uses (10.2). The equation needs a threat; Sternberg's suspense needs only an outcome at stake. The theories do not say how the equation applies on the dread rung, where the threat is not yet known.
 16. **Miss and loss:** the ladder says time, shared history and relationships build Miss, but the *Up* montage “climbs every rung of the ladder in order” (Bond, Part 2 section 1), ending with the loss, which could be read as the loss completing the climb. The workshop reads the loss as where Miss is felt, not what builds it (H5); put to the owner under S13.
 17. **Expect** means predicting in the Anticipation theory and the world's normal in the Gap theory's “what breaks from the expected” (Gap, Part 2 section 2). *Contract* names Anticipation principle 5 but is never defined apart from the guarantees. *Invested* stands in for care in both the Anticipation and Bond theories.
+
+---
+
+## 14. Affective Resonance terms
+
+Terms that belong to [the Affective Resonance theory](../../../../sources/affective-resonance-theory.md), separating how audiences feel and sustain emotions from fear alone and from the craft error of naming emotions aloud.
+
+### 14.1 Resonance and the five appraisal questions
+- **Theory:** Affective Resonance, Part 1 (`Resonance = Bond × Appraisal × Restraint × Mood` and five appraisal questions).
+- **Says:** audiences feel an emotion when care meets a specific judgement on what changed, who caused it, finality, room to act, and dignity — held under restraint inside a prepared climate.
+- **Telling test:** naming an emotion word on the page adds zero weight; changing who caused the harm or whether repair stays open flips grief into guilt or fear.
+- **Owning skill:** `emotion-and-circumstance` (`references/emotional-spectrum.md`).
+
+### 14.2 Mood cues and the dominant thread
+- **Theory:** Affective Resonance, principles 2–3: “Mood primes the spike.” (Affective Resonance, principle 2) and “Any single pitch held flat goes dead.” (Affective Resonance, principle 3).
+- **Notice:** mood priming prepares a scene climate across several calm beats; the dominant steady current stays alive only when brief contrasting emotional ripples break single-note monotony.
+- **Owning skill:** `emotion-and-circumstance` (`references/mood-and-maintenance.md`, sections 1–2).
+
+### 14.3 Restraint and object memory
+- **Theory:** Affective Resonance, principle 4–5 and Part 2 section 4: “Restraint multiplies.” (Affective Resonance, principle 4), “Emotion withheld in behaviour creates an active gap” (Affective Resonance, Part 2 section 4), and “Objects keep the charge.” (Affective Resonance, principle 5).
+- **Telling test:** if a character sobs or lectures out loud, feeling drains onto the page; putting composure against a concrete physical task or returning object shifts weight to the reader.
+- **Owning skill:** `emotion-and-circumstance` (`references/mood-and-maintenance.md`, sections 3–4).
+
+### 14.4 Shame vs. guilt, and compound adult states
+- **Theory:** Affective Resonance, principle 6 and Part 2 section 7: “Shame looks outward; guilt looks inward.” (Affective Resonance, principle 6), and “Much of adult life sits in emotions with no single clean label” (Affective Resonance, Part 2 section 7).
+- **Notice:** shame hinges on exposure before valued eyes while guilt hinges on irreversible harm by one's own hand; neither behaves like fear of getting caught. Compound feeling holds two conflicting attachments in one beat without dissolving either.
+- **Owning skill:** `emotion-and-circumstance` (`references/emotional-spectrum.md`, section 3).
+
+---
+
+## 15. Circumstance and Agency terms
+
+Terms from [the Circumstance and Agency theory](../../../../sources/circumstance-and-agency-theory.md) protecting systemic, chronic, communal, cultural, and non-adversarial stories against being forced into lone-duel templates.
+
+### 15.1 Regime of circumstance and polite systemic pressure
+- **Theory:** Circumstance and Agency, principles 1 and 3: “Match the engine to the circumstance.” (Circumstance and Agency, principle 1) and “Polite systems wound through procedure.” (Circumstance and Agency, principle 3).
+- **Telling test:** ask whether fixing one wicked boss would dissolve the pressure; if laws, rents, or checklists keep squeezing the household, inventing a cartoon villain falsifies the story.
+- **Owning skill:** `emotion-and-circumstance` (`references/diverse-circumstances.md`, sections 1 and 3).
+
+### 15.2 Degrees of freedom and constrained agency
+- **Theory:** Circumstance and Agency, principle 2: “Measure agency against real room to move.” (Circumstance and Agency, principle 2).
+- **Says:** refusal, protective endurance, caretaking, code-switching, truth-keeping witness, and ritual dignity carry full dramatic weight alongside open conquest when real margins forbid direct charge.
+- **Owning skill:** `emotion-and-circumstance` (`references/diverse-circumstances.md`, section 2).
+
+### 15.3 Display baselines and ensembles
+- **Theory:** Circumstance and Agency, principles 4–5: “Display baselines set the scale of gesture.” (Circumstance and Agency, principle 4) and “Ensembles test one pressure through linked lives.” (Circumstance and Agency, principle 5).
+- **Notice:** read pauses and understated manners against the world's own social baseline before calling restrained exchanges weak.
+- **Owning skill:** `emotion-and-circumstance` (`references/diverse-circumstances.md`, section 4).
+
+### 15.4 Recontextualizing turns and settlement without triumph
+- **Theory:** Circumstance and Agency, Part 1 and principles 6–7: “A late shift in frame that forces the audience to reinterpret what came before” (Circumstance and Agency, Part 1), “Perception can turn a narrative without combat.” (Circumstance and Agency, principle 6), and “Settlement without triumph.” (Circumstance and Agency, principle 7).
+- **Owning skill:** `emotion-and-circumstance` (`references/diverse-circumstances.md`, section 4) and `plot`.
+

@@ -160,6 +160,10 @@ Every row below maps one exact internal, technical, or theoretical term (Column 
 | `inciting breach` | Name the concrete early event that breaks the character's ordinary balance and forces a choice they cannot ignore. | Pinpoint the moment the flood inspector condemns the family mill as the turn that sets every later confrontation in motion. |
 | `moral argument` | Describe the lived clash of values tested through character choices on the page—never a lecture—so the ending proves what those values cost. | Contrast the captain's loyalty to his crew with the merchant's obedience to the contract so the final choice carries real human weight. |
 | `beat sheet` | Say "scene-by-scene turning-point outline" showing how each key shift moves the story and the reader's expectations forward. | Present the revised outline as eight concrete turning points so you can see the pacing rhythm at a glance. |
+| `sthayibhava` | Say "the steady dominant emotional current carried across the story" and show how later beats build back into it. | Frame quiet protective tenderness as the story's steady emotional thread from opening breakfast to closing goodbye. |
+| `vyabhicharibhava` | Say "a brief contrasting emotional ripple that keeps the main feeling alive" without letting the tone go numb. | Let a dry joke about the crooked stove break the room's tension right before the difficult phone call arrives. |
+| `kishotenketsu` | Spell out "four-part observational structure built around a fresh perspective turn rather than a fight" alongside how the closing image reframes the opening. | Treat the winter train schedule in Scene 7 as the contrasting turn that makes the opening kitchen quarrel read as veiled care. |
+| `unfilmable` | Say "inner thought or summary the camera cannot photograph or hear, translated into visible behaviour" on screen. | Cut "she silently resented his debt" and show her stacking only his unpaid receipts beneath the kettle before locking up. |
 
 ---
 

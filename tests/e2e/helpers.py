@@ -18,6 +18,8 @@ FROZEN_THEORY_DIGESTS = {
     "sources/gap-theory-of-narrative.md": "d1349314c45edefbad6fbf5aff01e64d3519c21929818a63a779838aaa7b8626",
     "sources/anticipation-theory.md": "abf63a3a2933c6f1a6bc9d1367e9a2a3592007b7eb214e21135bf24b0ff01950",
     "sources/bond-theory.md": "95f5da8c3c203f5d841e3aef75e6d8b7282de359f096808ab2275031139ca19b",
+    "sources/affective-resonance-theory.md": "f4512e30a5a88b5d6cd2353b2c7ab0908b7a9f233209a85108a83f2ea06368a5",
+    "sources/circumstance-and-agency-theory.md": "34745f3cded673846657fe1e4548b03015d058d6ace739024aec4fd7126b767a",
 }
 
 KEPT_CASE_DIGESTS = {
@@ -32,6 +34,9 @@ KEPT_CASE_DIGESTS = {
     "kept-cases/09-cheated-or-unsafe.md": "6c72d8f757f996919a5b1fcf69a616dd406b6b40758c324ba3e8df6c68240a03",
     "kept-cases/10-sound-scene-nothing-wrong.md": "137db5a85574a5fbf253d043ddbcef7ade70fd722e27c7ad69396fabc550329b",
     "kept-cases/11-two-versions-which-is-better.md": "eb9af171d2a32d834465bb3affc36c14e188295108ed45a7ed618d2ef73a79b9",
+    "kept-cases/12-restrained-grief-and-comic-foil.md": "ca0284e35c4cf8075b571fba84e8856873b7f20ab93a9dc1ae4db210f2e4a943",
+    "kept-cases/13-systemic-pressure-no-villain.md": "90d81334cf0e54a509f37396927f04f1bfdab2ebf91324a33fbffde6faf6defa",
+    "kept-cases/14-prose-interiority-to-screenplay.md": "ce54d8826f66988e9055dd4ec748d268598947e56a3aebfe068934ebed179ebf",
 }
 
 UNSEEN_ORCHARD_EXPECTED_FILES = (
@@ -70,13 +75,16 @@ EXPECTED_STAGES = (
     "07-dialogue",
     "08-critique",
     "09-revision",
+    "10-screenplay",
 )
 
 EXPECTED_SKILLS = (
     "character",
     "dialogue",
+    "emotion-and-circumstance",
     "genre",
     "plot",
+    "screenplay",
     "story-world",
     "hard-to-vary",
     "add-source",
@@ -573,13 +581,17 @@ def extract_proposals(proposals_md: str) -> list:
 
 
 def select_versioned_artifacts(artifacts_dir: Path) -> tuple:
-    """Return (v1_files, v2_plus_files) supporting multi-part suffixes and prioritizing draft-* artifacts."""
-    artifacts = sorted(Path(artifacts_dir).glob("*.md")) if Path(artifacts_dir).is_dir() else []
-    v1_all = [p for p in artifacts if re.search(r"(?i)(?:^|[-_])v1(?:-(?:part|ep|ch|act)\d+)?\.md$", p.name)]
-    v2_all = [p for p in artifacts if re.search(r"(?i)(?:^|[-_])v[2-9]\d*(?:-(?:part|ep|ch|act)\d+)?\.md$", p.name)]
-    v1_drafts = [p for p in v1_all if p.name.lower().startswith("draft-")]
-    v2_drafts = [p for p in v2_all if p.name.lower().startswith("draft-")]
-    return (v1_drafts or v1_all, v2_drafts or v2_all)
+    """Return (v1_files, v2_plus_files) supporting .md/.fountain, multi-part suffixes, and prioritizing draft/screenplay."""
+    artifacts = (
+        sorted(p for p in Path(artifacts_dir).iterdir() if p.is_file() and p.suffix.lower() in (".md", ".fountain"))
+        if Path(artifacts_dir).is_dir()
+        else []
+    )
+    v1_all = [p for p in artifacts if re.search(r"(?i)(?:^|[-_])v1(?:-(?:part|ep|ch|act)\d+)?\.(?:md|fountain)$", p.name)]
+    v2_all = [p for p in artifacts if re.search(r"(?i)(?:^|[-_])v[2-9]\d*(?:-(?:part|ep|ch|act)\d+)?\.(?:md|fountain)$", p.name)]
+    v1_primary = [p for p in v1_all if p.name.lower().startswith(("draft-", "screenplay-"))]
+    v2_primary = [p for p in v2_all if p.name.lower().startswith(("draft-", "screenplay-"))]
+    return (v1_primary or v1_all, v2_primary or v2_all)
 
 
 def extract_first_story_prose_line(md_text: str) -> str:

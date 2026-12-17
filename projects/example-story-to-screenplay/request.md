@@ -1,0 +1,1 @@
+Adapt The Winter Cableway (from example-new-story) into a lean, grounded Fountain screenplay without explanatory voice-over, preserving the quiet physical tension of the morning sheave inspection, the hidden ledger breach, and the unmanned medical ascent over the ravine.

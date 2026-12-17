@@ -31,6 +31,8 @@ THEORY_FILES = {
     "Gap": "gap-theory-of-narrative.md",
     "Anticipation": "anticipation-theory.md",
     "Bond": "bond-theory.md",
+    "Affective Resonance": "affective-resonance-theory.md",
+    "Circumstance and Agency": "circumstance-and-agency-theory.md",
 }
 TERM_SHEET = os.path.join(".claude", "skills", "error-correction", "references", "owner-terms.md")
 LONGEST_QUOTATION = 15

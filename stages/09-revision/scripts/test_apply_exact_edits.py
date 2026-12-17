@@ -758,6 +758,70 @@ class TestApplyExactEdits(unittest.TestCase):
         with open(self.src, "r", encoding="utf-8") as handle:
             self.assertEqual(handle.read(), SAMPLE_DRAFT)
 
+    def test_fountain_count_sections_and_untouched_scene_headings(self):
+        ft_src = os.path.join(self.tmpdir.name, "screenplay-v1.fountain")
+        ft_tgt = os.path.join(self.tmpdir.name, "screenplay-v2.fountain")
+        sample_fountain = (
+            "Title: Storm Lantern\n"
+            "Author: Test Writer\n\n"
+            "INT. ORCHARD SHED - NIGHT\n\n"
+            "/* Boneyard beat that must not be counted.\n"
+            "INT. FAKE BONEYARD SCENE - DAY\n"
+            "*/\n"
+            "[[Keep wet lantern light across the floorboards.]]\n\n"
+            "Mara oils the brass hinge. [from: 10 step 2]\n\n"
+            "EXT. RIVERBANK - DAWN\n\n"
+            "Two rusted buckets sit by the skiff.\n\n"
+            "MARA\n"
+            "(quietly)\n"
+            "Leave the net.\n\n"
+            "## Verify\n\n"
+            "- All visuals playable: yes.\n"
+        )
+        with open(ft_src, "w", encoding="utf-8") as handle:
+            handle.write(sample_fountain)
+
+        # Full count skips title page, boneyard, [[notes]], sluglines, [from: ...], and ## Verify.
+        res_all = run_cli("--count", ft_src)
+        self.assertEqual(res_all.returncode, 0, msg=res_all.stderr)
+        # Paragraph 1: "Mara oils the brass hinge." (5w)
+        # Paragraph 2: "Two rusted buckets sit by the skiff." (7w)
+        # Paragraph 3: "MARA (quietly) Leave the net." (5w) -> 17 words total, 3 paragraphs
+        self.assertIn("17 words, 3 paragraphs", res_all.stdout)
+
+        # Section filter by Fountain slugline prefix
+        res_sec = run_cli("--count", ft_src, "--section", "EXT. RIVERBANK")
+        self.assertEqual(res_sec.returncode, 0, msg=res_sec.stderr)
+        self.assertIn("[sections: EXT. RIVERBANK - DAWN]: 12 words, 2 paragraphs", res_sec.stdout)
+
+        # Edit second scene while locking first scene via INT. ORCHARD SHED - NIGHT
+        order_path = self.write_order(
+            {
+                "source": ft_src,
+                "target": ft_tgt,
+                "edits": [{"id": "S1", "find": "Two rusted buckets", "replace": "Three tarred buckets"}],
+                "checks": {"untouched_sections": ["INT. ORCHARD SHED - NIGHT"]},
+            }
+        )
+        res_ok = run_cli("--edits", order_path)
+        self.assertEqual(res_ok.returncode, 0, msg=res_ok.stderr + res_ok.stdout)
+        self.assertTrue(os.path.exists(ft_tgt))
+
+        # Violating the locked INT. scene fails cleanly
+        bad_tgt = os.path.join(self.tmpdir.name, "screenplay-bad.fountain")
+        bad_order = self.write_order(
+            {
+                "source": ft_src,
+                "target": bad_tgt,
+                "edits": [{"id": "S2", "find": "brass hinge", "replace": "iron hinge"}],
+                "checks": {"untouched_sections": ["INT. ORCHARD"]},
+            }
+        )
+        res_bad = run_cli("--edits", bad_order)
+        self.assertEqual(res_bad.returncode, 1)
+        self.assertIn("differs from source", res_bad.stderr)
+        self.assertFalse(os.path.exists(bad_tgt))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -44,6 +44,16 @@ H2_LINE = re.compile(r"^##\s+")
 VERIFY_HEADING = re.compile(r"^##\s+Verify(?:\s*\[from:[^\]]*\])?\s*$", flags=re.IGNORECASE)
 SCENE_BREAK = re.compile(r"^\s*(?:[-*_]\s*){3,}$")
 INLINE_MARKER = re.compile(r"\s*\[from:[^\]]*\]")
+FOUNTAIN_SCENE_LINE = re.compile(
+    r"^(?:(?:INT\.?/EXT\.?|EXT\.?/INT\.?|INT|EXT|I/E|EST)(?:\.|/|\s)\s*\S.*|\.(?!\.)\s*\S.*)$",
+    flags=re.IGNORECASE,
+)
+FOUNTAIN_BONEYARD = re.compile(r"/\*[\s\S]*?\*/")
+FOUNTAIN_NOTE = re.compile(r"\[\[(?:[^\]]|\](?!\]))+\]\]")
+FOUNTAIN_TITLE_KEY = re.compile(
+    r"^(?:Title|Credit|Author|Authors|Source|Notes|Draft\s+date|Date|Contact|Copyright|Revision)\s*:",
+    flags=re.IGNORECASE,
+)
 
 HELP_EPILOG = """Edit-order JSON format:
 {
@@ -76,6 +86,11 @@ def read_text(path):
         return handle.read()
 
 
+def is_fountain_selector(selector):
+    """True when a normalized or raw selector targets a Fountain scene heading."""
+    return isinstance(selector, str) and bool(FOUNTAIN_SCENE_LINE.match(selector.strip()))
+
+
 def split_sections_by_h2(text):
     """Return ordered list of (heading_line_or_None, body_text) split on '## ' headings."""
     lines = text.splitlines(keepends=True)
@@ -93,6 +108,37 @@ def split_sections_by_h2(text):
     return sections
 
 
+def _mask_boneyard_lines(text):
+    if "/*" not in text:
+        return text
+    return FOUNTAIN_BONEYARD.sub(lambda m: "".join("\n" if ch == "\n" else " " for ch in m.group(0)), text)
+
+
+def split_sections_by_fountain_scenes(text):
+    """Return ordered list of (scene_heading_or_None, body_text) split on Fountain sluglines."""
+    story_part, _ = strip_verify_section(text)
+    masked_part = _mask_boneyard_lines(story_part)
+    lines = story_part.splitlines(keepends=True)
+    m_lines = masked_part.splitlines()
+    sections = []
+    current_heading = None
+    current_lines = []
+    n = len(lines)
+    for idx, line in enumerate(lines):
+        mst = m_lines[idx].strip() if idx < len(m_lines) else ""
+        prev_blank = (idx == 0) or (not (m_lines[idx - 1].strip() if idx - 1 < len(m_lines) else ""))
+        next_blank = (idx + 1 >= n) or (not (m_lines[idx + 1].strip() if idx + 1 < len(m_lines) else ""))
+        is_forced = mst.startswith(".") and not mst.startswith("..") and len(mst) > 1
+        if mst and FOUNTAIN_SCENE_LINE.match(mst) and (is_forced or (prev_blank and next_blank)):
+            sections.append((current_heading, "".join(current_lines)))
+            current_heading = re.sub(r"\s+", " ", line.strip())
+            current_lines = [line]
+        else:
+            current_lines.append(line)
+    sections.append((current_heading, "".join(current_lines)))
+    return sections
+
+
 def strip_verify_section(text):
     """Split markdown text into (story_part, verify_part) at the first '## Verify' heading."""
     lines = text.splitlines(keepends=True)
@@ -103,9 +149,10 @@ def strip_verify_section(text):
 
 
 def normalize_section_selector(selector):
-    """Validate and normalize a markdown '##' section selector.
+    """Validate and normalize a markdown '##' or Fountain scene-heading selector.
 
-    Accepts either '## Title' or bare 'Title' (normalized to '## Title').
+    Accepts '## Title', bare 'Title' (normalized to '## Title'), or a Fountain
+    scene heading (INT./EXT./I/E/EST or forced .HEADING).
     Raises ValueError on non-strings, empty/whitespace-only strings, multi-line
     strings, bare '#' heading markers with no title text, or non-H2 ATX heading levels.
     """
@@ -140,12 +187,27 @@ def normalize_section_selector(selector):
         raise ValueError(
             f"Invalid section selector {selector!r}: heading selector starting with '#' must be a valid '## <title>' heading."
         )
+    if FOUNTAIN_SCENE_LINE.match(sel):
+        return re.sub(r"\s+", " ", sel)
     return f"## {sel}"
 
 
 def heading_matches_selector(heading, selector):
-    """Return 'exact', 'prefix', or None for a markdown '##' heading against a selector."""
+    """Return 'exact', 'prefix', or None for a markdown '##' or Fountain heading against a selector."""
     sel = normalize_section_selector(selector)
+    if is_fountain_selector(sel):
+        if is_fountain_selector(heading):
+            norm_h = re.sub(r"\s+", " ", heading.strip()).upper()
+            norm_s = sel.upper()
+            if norm_h == norm_s:
+                return "exact"
+            if not norm_h.startswith(norm_s):
+                return None
+            next_char = norm_h[len(norm_s)]
+            if norm_s[-1].isalnum() and next_char.isalnum():
+                return None
+            return "prefix"
+        return None
     norm_heading = re.sub(r"^##\s+", "## ", heading.strip())
     if norm_heading == sel:
         return "exact"
@@ -161,7 +223,7 @@ def heading_matches_selector(heading, selector):
 
 
 def match_h2_sections(sections, selector):
-    """Find matching (heading, body) tuples from split_sections_by_h2 output.
+    """Find matching (heading, body) tuples from split_sections_* output.
 
     Exact heading matches take precedence over boundary-aware prefix matches,
     and duplicate headings are all preserved so ambiguity is caught.
@@ -191,23 +253,36 @@ def is_single_asterisk_italic(text):
     )
 
 
+def _strip_fountain_comments_preserving_lines(text):
+    out = text
+    if "/*" in out:
+        out = FOUNTAIN_BONEYARD.sub(lambda m: "\n" * m.group(0).count("\n"), out)
+    if "[[" in out:
+        out = FOUNTAIN_NOTE.sub(lambda m: "\n" * m.group(0).count("\n"), out)
+    return out
+
+
 def extract_story_paragraphs(text, section_prefixes=None):
     """Return (paragraphs, matched_headings) for story text only.
 
-    Skips markdown headings, leading file-header italic notes, italic workshop
-    notes with [from: ...] markers, standalone marker lines, scene breaks, and
-    any trailing '## Verify' section.
+    Skips markdown headings, Fountain scene headings/title-page headers,
+    boneyard /* ... */, [[notes]], leading file-header italic notes, italic
+    workshop notes with [from: ...] markers, standalone marker lines, scene
+    breaks, and any trailing '## Verify' section.
 
     Each paragraph entry is (start_line, cleaned_paragraph_text, cleaned_lines)
     where start_line is 1-indexed and cleaned_lines holds each non-empty line in
     that paragraph with inline [from: ...] markers stripped.
     """
     story_text, _ = strip_verify_section(text)
-    lines = story_text.splitlines()
+    cleaned_story = _strip_fountain_comments_preserving_lines(story_text)
+    lines = cleaned_story.splitlines()
 
     # When section filtering is requested, decide which headings match using exact-first rules.
     allowed_headings = None
     matched_headings = []
+    has_h2_selectors = False
+    has_fountain_selectors = False
     if section_prefixes is not None:
         normalized_prefixes = []
         for sel in section_prefixes:
@@ -218,13 +293,38 @@ def extract_story_paragraphs(text, section_prefixes=None):
                     "which is excluded from story word counts."
                 )
             normalized_prefixes.append(norm_sel)
-        sections = split_sections_by_h2("\n".join(lines))
+        h2_sels = [s for s in normalized_prefixes if not is_fountain_selector(s)]
+        ft_sels = [s for s in normalized_prefixes if is_fountain_selector(s)]
+        has_h2_selectors = bool(h2_sels)
+        has_fountain_selectors = bool(ft_sels)
         allowed_headings = set()
-        for norm_sel in normalized_prefixes:
-            for heading, _ in match_h2_sections(sections, norm_sel):
-                allowed_headings.add(heading)
-                if heading not in matched_headings:
-                    matched_headings.append(heading)
+        if h2_sels:
+            h2_sections = split_sections_by_h2("\n".join(lines))
+            for norm_sel in h2_sels:
+                for heading, _ in match_h2_sections(h2_sections, norm_sel):
+                    allowed_headings.add(heading)
+                    if heading not in matched_headings:
+                        matched_headings.append(heading)
+        if ft_sels:
+            ft_sections = split_sections_by_fountain_scenes(story_text)
+            for norm_sel in ft_sels:
+                for heading, _ in match_h2_sections(ft_sections, norm_sel):
+                    allowed_headings.add(heading)
+                    if heading not in matched_headings:
+                        matched_headings.append(heading)
+
+    n_lines = len(lines)
+    fountain_heading_idx = set()
+    for li, raw_ln in enumerate(lines):
+        st_ln = raw_ln.strip()
+        prev_blank = (li == 0) or (not lines[li - 1].strip())
+        next_blank = (li + 1 >= n_lines) or (not lines[li + 1].strip())
+        is_forced = st_ln.startswith(".") and not st_ln.startswith("..") and len(st_ln) > 1
+        if st_ln and FOUNTAIN_SCENE_LINE.match(st_ln) and (is_forced or (prev_blank and next_blank)):
+            fountain_heading_idx.add(li + 1)
+
+    has_fountain_scenes = bool(fountain_heading_idx) or has_fountain_selectors
+    in_title_block = has_fountain_scenes
 
     seen_story_content = False
     in_selected_section = section_prefixes is None
@@ -247,13 +347,30 @@ def extract_story_paragraphs(text, section_prefixes=None):
         stripped = raw.strip()
         if not stripped:
             flush()
+            in_title_block = False
+            continue
+
+        if in_title_block:
+            if FOUNTAIN_TITLE_KEY.match(stripped) or raw.startswith(("   ", "\t")):
+                continue
+            in_title_block = False
+
+        if idx in fountain_heading_idx:
+            flush()
+            seen_story_content = True
+            if has_fountain_selectors:
+                in_selected_section = re.sub(r"\s+", " ", stripped) in allowed_headings
+            elif has_h2_selectors:
+                in_selected_section = False
             continue
 
         if H2_LINE.match(stripped):
             flush()
             seen_story_content = True
-            if section_prefixes is not None:
-                in_selected_section = stripped in allowed_headings
+            if has_h2_selectors:
+                in_selected_section = re.sub(r"^##\s+", "## ", stripped) in allowed_headings
+            elif has_fountain_selectors:
+                in_selected_section = False
             continue
 
         if HEADING_LINE.match(stripped):
@@ -621,6 +738,8 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
         untouched_list = []
     source_sections = split_sections_by_h2(source_text)
     target_sections = split_sections_by_h2(target_text)
+    source_ft_sections = None
+    target_ft_sections = None
     for idx, item in enumerate(untouched_list, start=1):
         ref_file_val = None
         if isinstance(item, str):
@@ -644,6 +763,11 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
             errors.append(f"Untouched section #{idx}: {exc}")
             continue
 
+        use_ft = is_fountain_selector(heading_selector)
+        if use_ft and source_ft_sections is None:
+            source_ft_sections = split_sections_by_fountain_scenes(source_text)
+            target_ft_sections = split_sections_by_fountain_scenes(target_text)
+
         if ref_file_val is not None:
             if not isinstance(ref_file_val, str) or not ref_file_val.strip() or "\x00" in ref_file_val:
                 errors.append(f"Untouched section #{idx}: 'file' must be a valid non-empty path string.")
@@ -657,14 +781,15 @@ def run_deterministic_checks(source_text, target_text, checks, base_dir):
             except (OSError, UnicodeDecodeError, ValueError) as exc:
                 errors.append(f"Untouched section '{heading_selector}': could not read {ref_file_val!r}: {exc}")
                 continue
-            ref_sections = split_sections_by_h2(ref_text)
+            ref_sections = split_sections_by_fountain_scenes(ref_text) if use_ft else split_sections_by_h2(ref_text)
             ref_label = os.path.basename(ref_path)
         else:
-            ref_sections = source_sections
+            ref_sections = source_ft_sections if use_ft else source_sections
             ref_label = "source"
 
+        active_tgt_sections = target_ft_sections if use_ft else target_sections
         ref_matches = match_h2_sections(ref_sections, heading_selector)
-        tgt_matches = match_h2_sections(target_sections, heading_selector)
+        tgt_matches = match_h2_sections(active_tgt_sections, heading_selector)
         if len(ref_matches) != 1:
             errors.append(
                 f"Untouched section '{raw_selector}': matched {len(ref_matches)} section(s) in {ref_label}."
@@ -897,11 +1022,17 @@ def run_count_command(args):
         if section_prefixes is not None:
             story_part, verify_part = strip_verify_section(text)
             story_sections = split_sections_by_h2(story_part)
+            story_ft_sections = None
             verify_sections = split_sections_by_h2(verify_part) if verify_part else []
             for raw_sel, norm_sel in normalized_selectors:
-                story_hits = match_h2_sections(story_sections, norm_sel)
+                if is_fountain_selector(norm_sel):
+                    if story_ft_sections is None:
+                        story_ft_sections = split_sections_by_fountain_scenes(text)
+                    story_hits = match_h2_sections(story_ft_sections, norm_sel)
+                else:
+                    story_hits = match_h2_sections(story_sections, norm_sel)
                 seen_story_per_selector[raw_sel] += len(story_hits)
-                if not story_hits and verify_sections:
+                if not story_hits and verify_sections and not is_fountain_selector(norm_sel):
                     seen_verify_only_per_selector[raw_sel] += len(
                         match_h2_sections(verify_sections, norm_sel)
                     )

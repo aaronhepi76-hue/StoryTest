@@ -31,7 +31,7 @@ from tests.e2e.helpers import (
     word_tokens,
 )
 
-CRAFT_SKILLS = ("character", "dialogue", "genre", "plot", "story-world")
+CRAFT_SKILLS = ("character", "dialogue", "emotion-and-circumstance", "genre", "plot", "screenplay", "story-world")
 CANONICAL_TEMPLATES = (
     "templates/STATE.md",
     "templates/NOTES.md",
@@ -902,6 +902,7 @@ class Tier5AdversarialTests(E2ETestCase):
     def test_t5_12_dynamic_cli_subcommand_flag_parity_and_stage_handoff_chain(self):
         wf = self.require_file("scripts/workflow_tool.py")
         ae = self.require_file("stages/09-revision/scripts/apply_exact_edits.py")
+        st = self.require_file("scripts/screenplay_tool.py")
 
         # Discover valid subcommands and flags dynamically from --help
         h_wf = run_python(wf, ["--help"], cwd=self.repo_root)
@@ -918,6 +919,19 @@ class Tier5AdversarialTests(E2ETestCase):
             assert_no_traceback(self, hc, f"workflow_tool {cmd} --help")
             self.assertEqual(hc.returncode, 0, hc.stderr)
             sub_flags[cmd] = _extract_cli_flags(hc.stdout) | {"--help"}
+
+        h_st = run_python(st, ["--help"], cwd=self.repo_root)
+        assert_no_traceback(self, h_st, "screenplay_tool --help")
+        self.assertEqual(h_st.returncode, 0, h_st.stderr)
+        m_st_sub = re.search(r"\{([a-z0-9,-]+)\}", h_st.stdout)
+        self.assertIsNotNone(m_st_sub, f"Could not parse screenplay_tool subcommands from:\n{h_st.stdout}")
+        st_subcmds = set(m_st_sub.group(1).split(","))
+        st_sub_flags = {}
+        for cmd in sorted(st_subcmds):
+            hsc = run_python(st, [cmd, "--help"], cwd=self.repo_root)
+            assert_no_traceback(self, hsc, f"screenplay_tool {cmd} --help")
+            self.assertEqual(hsc.returncode, 0, hsc.stderr)
+            st_sub_flags[cmd] = _extract_cli_flags(hsc.stdout) | {"--help"}
 
         h_ae = run_python(ae, ["--help"], cwd=self.repo_root)
         assert_no_traceback(self, h_ae, "apply_exact_edits --help")
@@ -936,6 +950,7 @@ class Tier5AdversarialTests(E2ETestCase):
         bad_citations = []
         wf_seen = 0
         ae_seen = 0
+        st_seen = 0
         for dp in doc_paths:
             rel = dp.relative_to(self.repo_root).as_posix()
             txt = dp.read_text(encoding="utf-8")
@@ -955,6 +970,20 @@ class Tier5AdversarialTests(E2ETestCase):
                 for fl in re.findall(r"(?<![A-Za-z0-9-])(--[a-z][a-z0-9-]*)", tail):
                     if fl not in sub_flags[cmd]:
                         bad_citations.append(f"{rel}: unknown workflow_tool {cmd} flag {fl!r} in {tail!r}")
+            for tail in _extract_doc_command_invocations(txt, "screenplay_tool.py"):
+                if not tail or tail.startswith((")", ".", ",", ";", ":")):
+                    continue
+                toks = tail.split()
+                cmd = toks[0].strip("`'\".,;:")
+                if cmd in ("--help", "-h") or cmd.startswith("<"):
+                    continue
+                st_seen += 1
+                if cmd not in st_subcmds:
+                    bad_citations.append(f"{rel}: unknown screenplay_tool subcommand {cmd!r} in {tail!r}")
+                    continue
+                for fl in re.findall(r"(?<![A-Za-z0-9-])(--[a-z][a-z0-9-]*)", tail):
+                    if fl not in st_sub_flags[cmd]:
+                        bad_citations.append(f"{rel}: unknown screenplay_tool {cmd} flag {fl!r} in {tail!r}")
             for tail in _extract_doc_command_invocations(txt, "apply_exact_edits.py"):
                 if not tail or tail.startswith((")", ".", ",", ";", ":")):
                     continue
@@ -965,9 +994,10 @@ class Tier5AdversarialTests(E2ETestCase):
 
         self.assertGreater(wf_seen, 10, "Expected >= 10 workflow_tool.py doc invocations")
         self.assertGreater(ae_seen, 2, "Expected >= 2 apply_exact_edits.py doc invocations")
+        self.assertGreater(st_seen, 2, "Expected >= 2 screenplay_tool.py doc invocations")
         self.assertEqual(bad_citations, [], "CLI doc-vs-code mismatches:\n" + "\n".join(bad_citations))
 
-        # Verify all 9/9 stage CONTEXT.md worksheet links and 01->02->...->09->08 handoff chain
+        # Verify all 10/10 stage CONTEXT.md worksheet links and 01->02->...->09->10->08 handoff chain
         for idx, stg in enumerate(EXPECTED_STAGES):
             s_dir = self.require_dir(f"stages/{stg}")
             ctx_txt = self.require_file(f"stages/{stg}/CONTEXT.md").read_text(encoding="utf-8")
@@ -1051,7 +1081,7 @@ class Tier5AdversarialTests(E2ETestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             pdir = Path(tmp) / "projects"
-            for mode in ("new-story", "revise-draft", "craft-diagnosis", "compare-drafts"):
+            for mode in ("new-story", "revise-draft", "craft-diagnosis", "compare-drafts", "story-to-screenplay"):
                 slug = f"mode-{mode}"
                 r_init = run_python(
                     wf,
@@ -1172,7 +1202,7 @@ class Tier5AdversarialTests(E2ETestCase):
 
             # (d) Every backticked relative path in STATE.md exists on disk inside projects/<slug>/
             st_txt = (live_proj / "STATE.md").read_text(encoding="utf-8")
-            cited = re.findall(r"`([A-Za-z0-9_./-]+\.(?:md|json|txt))`", st_txt)
+            cited = re.findall(r"`([A-Za-z0-9_./-]+\.(?:md|json|txt|fountain))`", st_txt)
             self.assertGreater(len(cited), 3, f"{slug} STATE.md cited too few paths")
             for rel_p in cited:
                 exists = (live_proj / rel_p).is_file() or (live_proj / "artifacts" / rel_p).is_file()
@@ -1187,3 +1217,103 @@ class Tier5AdversarialTests(E2ETestCase):
             cj_j = parse_json_stdout(self, cj, ("ok", "violations"), f"{slug} check-jargon critiques")
             self.assertTrue(cj_j["ok"], cj_j)
             self.assertEqual(cj_j["violations"], [], cj_j["violations"])
+
+    @e2e_test("T5-ADV-17", tier=5, feature="T5", features=("F3", "F5", "F10"))
+    def test_t5_17_story_to_screenplay_portfolio_seeding_mtime_and_unit_suites(self):
+        wf = self.require_file("scripts/workflow_tool.py")
+        st = self.require_file("scripts/screenplay_tool.py")
+        ae = self.require_file("stages/09-revision/scripts/apply_exact_edits.py")
+
+        live_proj = self.require_dir("projects/example-story-to-screenplay")
+        for subcmd in ("status", "validate-deliverable", "check-jargon"):
+            target_arg = str(live_proj) if subcmd == "check-jargon" else "example-story-to-screenplay"
+            proc = run_python(wf, [subcmd, target_arg, "--json"], cwd=self.repo_root)
+            assert_no_traceback(self, proc, f"example-story-to-screenplay {subcmd}")
+            self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
+            self.assertTrue(json.loads(proc.stdout)["ok"])
+
+        deliv_fountain = live_proj / "deliverables" / "screenplay-v2.fountain"
+        sc_res = run_python(st, ["check", str(deliv_fountain), "--strict", "--json"], cwd=self.repo_root)
+        assert_no_traceback(self, sc_res, "screenplay_tool check --strict on deliverable")
+        self.assertEqual(sc_res.returncode, 0, sc_res.stdout + "\n" + sc_res.stderr)
+        sc_data = parse_json_stdout(self, sc_res, ("ok", "errors", "warnings"), "screenplay_tool check")
+        self.assertTrue(sc_data["ok"])
+        self.assertEqual(sc_data["errors"], [])
+        self.assertEqual(sc_data["warnings"], [])
+
+        # Replay Fountain exact edits and verify clean-view idempotence + STATE.md citations
+        committed_v2 = live_proj / "artifacts" / "screenplay-v2.fountain"
+        committed_v2_sha = sha256_file(committed_v2)
+        with tempfile.TemporaryDirectory() as tmp:
+            stage_proj = Path(tmp) / "example-story-to-screenplay"
+            copy_dir_for_mutation(live_proj, stage_proj)
+            (stage_proj / "artifacts" / "screenplay-v2.fountain").unlink()
+            rep = run_python(
+                ae,
+                ["--edits", str(stage_proj / "revisions" / "round-1-edits.json"), "--no-diff"],
+                cwd=self.repo_root,
+            )
+            assert_no_traceback(self, rep, "example-story-to-screenplay exact-edit replay")
+            self.assertEqual(rep.returncode, 0, rep.stdout + "\n" + rep.stderr)
+            self.assertEqual(sha256_file(stage_proj / "artifacts" / "screenplay-v2.fountain"), committed_v2_sha)
+
+            cv1 = Path(tmp) / "cv1.fountain"
+            cv2 = Path(tmp) / "cv2.fountain"
+            self.assertEqual(run_python(wf, ["clean-view", str(committed_v2), "--output", str(cv1)], cwd=self.repo_root).returncode, 0)
+            self.assertEqual(run_python(wf, ["clean-view", str(cv1), "--output", str(cv2)], cwd=self.repo_root).returncode, 0)
+            self.assertEqual(sha256_file(cv1), sha256_file(cv2))
+            self.assertEqual(sha256_file(cv1), sha256_file(deliv_fountain))
+
+            # Seeding from existing prose project never mutates source workspace
+            pdir = Path(tmp) / "seed_projects"
+            pdir.mkdir(parents=True, exist_ok=True)
+            src_live = self.require_dir("projects/example-new-story")
+            copy_dir_for_mutation(src_live, pdir / "example-new-story")
+            before_hashes = {
+                p.relative_to(pdir / "example-new-story").as_posix(): sha256_file(p)
+                for p in sorted((pdir / "example-new-story").rglob("*"))
+                if p.is_file()
+            }
+            seed_proc = run_python(
+                wf,
+                [
+                    "init",
+                    "adapted-test",
+                    "--mode",
+                    "story-to-screenplay",
+                    "--from-project",
+                    "example-new-story",
+                    "--projects-dir",
+                    str(pdir),
+                ],
+                cwd=self.repo_root,
+            )
+            assert_no_traceback(self, seed_proc, "init --from-project story-to-screenplay")
+            self.assertEqual(seed_proc.returncode, 0, seed_proc.stdout + "\n" + seed_proc.stderr)
+            after_hashes = {
+                p.relative_to(pdir / "example-new-story").as_posix(): sha256_file(p)
+                for p in sorted((pdir / "example-new-story").rglob("*"))
+                if p.is_file()
+            }
+            self.assertEqual(before_hashes, after_hashes)
+
+            # Reject unfilmable leak inside story-to-screenplay deliverable
+            copy_dir_for_mutation(live_proj, pdir / "example-story-to-screenplay")
+            bad_deliv = pdir / "example-story-to-screenplay" / "deliverables" / "screenplay-v2.fountain"
+            bad_deliv.write_text(
+                bad_deliv.read_text(encoding="utf-8") + "\nMaren realizes that the rope will snap tomorrow.\n",
+                encoding="utf-8",
+            )
+            bad_val = run_python(
+                wf,
+                ["validate-deliverable", "example-story-to-screenplay", "--projects-dir", str(pdir), "--json"],
+                cwd=self.repo_root,
+            )
+            self.assertEqual(bad_val.returncode, 1)
+            self.assertFalse(json.loads(bad_val.stdout)["checks"]["mode_specific"])
+
+        for unit_rel in ("scripts/test_screenplay_tool.py", "stages/09-revision/scripts/test_apply_exact_edits.py"):
+            up = self.require_file(unit_rel)
+            u_res = run_python(up, [], cwd=self.repo_root)
+            assert_no_traceback(self, u_res, unit_rel)
+            self.assertEqual(u_res.returncode, 0, f"{unit_rel} failed:\n{u_res.stdout}\n{u_res.stderr}")

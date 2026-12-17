@@ -2,9 +2,9 @@
 
 Short story craft benchmarks, each defining a concrete writer problem together with what a sound response **must** and **must not** do, written before any answer was tested. They guard against real craft regressions—such as flattening dramatic irony, confusing a world's standing baseline with the story's inciting breach, inventing stock faults in a working scene, or assuming draft chronology when comparing two versions.
 
-Every item in a case's **Must** and **Must not** lists is grounded directly in one of the owner's four narrative theories in `sources/` (or, where no theory speaks directly, in plain-language diagnostic fairness). Craft skills in `.claude/skills/` must never copy a kept case's story or use it as an answer key.
+Every item in a case's **Must** and **Must not** lists is grounded directly in one of the owner's six foundational theories in `sources/` (or, where no theory speaks directly, in plain-language diagnostic fairness). Craft skills in `.claude/skills/` must never copy a kept case's story or use it as an answer key.
 
-## The 11 Benchmark Cases
+## The 14 Benchmark Cases
 
 | File | Craft trap it guards against | Primary skills tested |
 |---|---|---|
@@ -19,10 +19,13 @@ Every item in a case's **Must** and **Must not** lists is grounded directly in o
 | `09-cheated-or-unsafe.md` | Confusing an unanswered mystery promise (which feels like a cheat) with an early broken safety guarantee | `genre`, `plot` |
 | `10-sound-scene-nothing-wrong.md` | Inventing stock faults ("show, don't tell", "add tension") when a scene is already working cleanly | `dialogue`, `character` |
 | `11-two-versions-which-is-better.md` | Assuming which of two drafts came first when order is unknown, or declaring a winner without naming the story aim | `plot`, `dialogue` |
+| `12-restrained-grief-and-comic-foil.md` | Cutting awkward humor or mundane friction in grief scenes out of mistaken demand for single-note solemnity | `emotion-and-circumstance`, `dialogue` |
+| `13-systemic-pressure-no-villain.md` | Calling systemic economic deadline pressure "no conflict" or treating bounded tactical agency as passivity | `emotion-and-circumstance`, `character` |
+| `14-prose-interiority-to-screenplay.md` | Leaving unfilmable mental-state prose in Fountain action blocks, overusing explanatory voice-over, or stripping feeling | `screenplay`, `emotion-and-circumstance` |
 
 ## Structure of Each Case
 
-Each benchmark file (`01` through `11`) has four self-contained sections:
+Each benchmark file (`01` through `14`) has four self-contained sections:
 1. **`## What the writer brings`** — The writer's short prompt, draft excerpt, or two-version comparison (the only part an answering workflow session receives during a blind benchmark check).
 2. **`## Must`** — Two to four specific points a sound answer must make, each citing its exact ground in `sources/`.
 3. **`## Must not`** — Two to three traps a sound answer must avoid, each citing its exact ground.

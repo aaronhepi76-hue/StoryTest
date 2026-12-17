@@ -1,0 +1,49 @@
+{
+  "source": "../artifacts/screenplay-v1.fountain",
+  "target": "../artifacts/screenplay-v2.fountain",
+  "edits": [
+    {
+      "id": "E1",
+      "find": "Maren's gloved thumb shakes faintly along the paper crease as cold bullwheel draft hits the stairwell. She feels a sudden pang of guilt as she thinks about twelve winters beside Henrik and silently wishes duty did not force her hand.",
+      "replace": "Maren's gloved thumb shakes faintly along the crease as cold bullwheel draft trembles the bottom edge of Henrik's page. She holds the penciled notice level beside October's chipped red paint line three centimeters overhead — ink against concrete.",
+      "match": "one",
+      "expected_count": 1
+    },
+    {
+      "id": "E2",
+      "find": "Trying to remember every winter crossing while managing both heavy controls simultaneously so nothing slips aloft, she keeps her left palm light above the iron service brake lever so cold leather shoes never glaze against the drum while her right hand steps the rotary shunt rheostat one deliberate notch forward at a time and checks Tomasz watching every ammeter flick beside the red peg.",
+      "replace": "Her right hand steps the heavy rotary shunt rheostat forward one deliberate notch at a time, thumb bracing the brass detent.\n\nHer left palm hovers clean above the long iron service brake lever so glazed cold leather never locks against the drum. Across the console, Tomasz tracks every ammeter shiver against the red limit peg.",
+      "match": "one",
+      "expected_count": 1
+    }
+  ],
+  "checks": {
+    "forbidden_patterns": [
+      {
+        "pattern": "pang of guilt",
+        "scope": "story",
+        "label": "named internal emotion state in pit"
+      },
+      {
+        "pattern": "thinks about twelve winters",
+        "scope": "story",
+        "label": "unfilmable memory verb in pit"
+      },
+      {
+        "pattern": "Trying to remember every winter crossing",
+        "scope": "story",
+        "label": "unfilmable reflection opening long block"
+      }
+    ],
+    "sacred_lines": [
+      "Hold drive.",
+      "After, we stop pretending the book is clean."
+    ],
+    "untouched_sections": [
+      "INT. KESTREL RIDGE DRIVE HOUSE - SHEAVE BAY - PRE-DAWN",
+      "INT. KESTREL RIDGE DRIVE HOUSE - OFFICE ALCOVE - DAWN",
+      "EXT. KESTREL RIDGE PLATFORM - CABIN TWO - DAWN",
+      "INT. KESTREL RIDGE DRIVE HOUSE - OFFICE ALCOVE - MORNING"
+    ]
+  }
+}

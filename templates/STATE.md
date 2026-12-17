@@ -1,7 +1,7 @@
 # Project State
 
 - **Project**: <slug>
-- **Workflow Mode**: <new-story|revise-draft|craft-diagnosis|compare-drafts>
+- **Workflow Mode**: <new-story|revise-draft|craft-diagnosis|compare-drafts|story-to-screenplay>
 - **Run Mode**: <unaided|interactive>
 - **Spoiler Free**: <false|true>
 - **Chronology Known**: <false|true>

@@ -14,28 +14,29 @@ A single assistant produces stronger long-form story work when each step loads o
 | --- | --- | --- | --- |
 | 1 | Entry charter and non-negotiable guardrails | [CLAUDE.md](../CLAUDE.md) | Yes |
 | 2 | Request router and operational state machine | [CONTEXT.md](../CONTEXT.md), [WORKFLOW.md](../WORKFLOW.md) | Yes |
-| 3 | Shared stage rules, plain-language guide, standing preferences, and stage playbooks | `stages/how-stages-work.md`, [plain-language-guide.md](plain-language-guide.md), [_config/writer.md](../_config/writer.md), and `stages/01`–`09` | Yes (except [_config/writer.md](../_config/writer.md), which the writer may edit anytime) |
+| 3 | Shared stage rules, plain-language guide, standing preferences, and stage playbooks | `stages/how-stages-work.md`, [plain-language-guide.md](plain-language-guide.md), [_config/writer.md](../_config/writer.md), and `stages/01`–`10` | Yes (except [_config/writer.md](../_config/writer.md), which the writer may edit anytime) |
 | 4 | Craft guides and frozen owner theories | `.claude/skills/` and [sources/README.md](../sources/README.md) (`sources/*.md`) | Yes — read-only during a story run |
 | 5 | Isolated per-story project workspace | `projects/<slug>/` | No — every story gets its own folder |
 
 Tiers 1 through 4 are the reusable craft workshop; Tier 5 (`projects/<slug>/`) holds the active story's notes, drafts, critiques, and deliverables. Never write project files inside `stages/` or any stage subfolder. One cross-run ledger bridges the two: [owner-edits.md](owner-edits.md) logs post-handover human edits as observational data so recurring adjustments can improve a stage playbook over time.
 
-**Reading scope and one legitimate exception.** Each stage's `## Inputs` table names the exact craft guides and theory passages to load. The sole exception is the once-per-conversation full-read rule for the four frozen owner theories in `sources/` ([implied-world-theory.md](../sources/implied-world-theory.md), [gap-theory-of-narrative.md](../sources/gap-theory-of-narrative.md), [anticipation-theory.md](../sources/anticipation-theory.md), and [bond-theory.md](../sources/bond-theory.md)) when a craft skill asks for a full first reading before later selective checks. All stage worksheets and craft skills are 100% self-contained in the workshop's own plain words—no local reference books are ever required to run or verify a stage.
+**Reading scope and one legitimate exception.** Each stage's `## Inputs` table names the exact craft guides and theory passages to load. The sole exception is the once-per-conversation full-read rule for the six frozen owner theories in `sources/` ([implied-world-theory.md](../sources/implied-world-theory.md), [gap-theory-of-narrative.md](../sources/gap-theory-of-narrative.md), [anticipation-theory.md](../sources/anticipation-theory.md), [bond-theory.md](../sources/bond-theory.md), [affective-resonance-theory.md](../sources/affective-resonance-theory.md), and [circumstance-and-agency-theory.md](../sources/circumstance-and-agency-theory.md)) when a craft skill asks for a full first reading before later selective checks. All stage worksheets and craft skills are 100% self-contained in the workshop's own plain words—no local reference books are ever required to run or verify a stage.
 
 ---
 
 ## 2. Operating Modes, Run Cycle, and Ambiguity Recovery
 
-A *run* is one story project moving through its active stages inside `projects/<slug>/`, initialized with a lowercase hyphenated slug (for example, `harbor-watch`) via `scripts/workflow_tool.py init`. StoryTest supports four operating modes (detailed in [WORKFLOW.md](../WORKFLOW.md#2-four-operating-modes)):
+A *run* is one story project moving through its active stages inside `projects/<slug>/`, initialized with a lowercase hyphenated slug (for example, `harbor-watch`) via `scripts/workflow_tool.py init`. StoryTest supports five operating modes (detailed in [WORKFLOW.md](../WORKFLOW.md#2-five-operating-modes)):
 
-- **`new-story`**: Build a story blueprint or draft from an idea, logline, theme, or brief across Stages `01`–`05` (and `06`–`07` when drafting prose), then iterate through Stages `08` and `09`.
+- **`new-story`**: Build a story blueprint or draft from an idea, logline, theme, or brief across Stages `01`–`05`, then `06`–`07` for prose (or Stage `10` when `Medium: screenplay`), then iterate through Stages `08` and `09`.
 - **`revise-draft`**: Improve, tighten, or restructure a writer-supplied draft while preserving author voice and sacred lines (Stage `01` brief & preservation record -> Stage `08` clean-room diagnosis -> `>= 3` orthogonal revision proposals in `PROPOSALS.md` -> Stage `09` surgical edits <-> Stage `08`).
+- **`story-to-screenplay`**: Adapt an existing prose story (seeded from an active project via `--from-project <slug>` or supplied prose `source-story-v1.md`) into an actors-and-camera Fountain screenplay (Stage `01` brief & adaptation proposals -> Stage `10` adaptation map & `.fountain` draft -> Stages `08` and `09`).
 - **`craft-diagnosis`**: Audit a specific craft problem or manuscript without rewriting the entire piece (Stage `01` scope -> Stage `08` clean-room diagnosis -> Stage `09` targeted sample fixes and trade-offs).
 - **`compare-drafts`**: Weigh two supplied versions side by side, strictly order-neutral when chronology is unknown (Stage `01` pin both drafts -> Stage `08` four-lens comparison -> `PROPOSALS.md` with Version A, Version B, and a concrete Hybrid or third path).
 
 ### Graceful Missing-Draft Boundary
 
-If the writer asks for `revise-draft`, `craft-diagnosis` (of an existing text), or `compare-drafts` without supplying the required draft(s), **stop cleanly before initializing a fake workspace**. Name the exact draft file(s) or pasted passage(s) needed—never invent, reconstruct, or hallucinate user prose—and note that you can run `new-story` unaided instead if they want fresh drafting from an idea.
+If the writer asks for `revise-draft`, `craft-diagnosis` (of an existing text), `compare-drafts`, or `story-to-screenplay` without supplying the required draft(s), source story, or existing project (`--from-project`), **stop cleanly before initializing a fake workspace**. Name the exact draft file(s), passed prose, or `--from-project <slug>` needed—never invent, reconstruct, or hallucinate user prose—and note that you can run `new-story` unaided instead if they want fresh drafting from an idea.
 
 ### Standard Stage Execution Cycle
 
@@ -81,11 +82,11 @@ Standing defaults live in [_config/writer.md](../_config/writer.md) and are reco
 
 ## 4. Non-Overwriting Versions, Staleness, and File Size Ceiling
 
-- **Never overwrite a prior version.** Increment version suffixes monotonically inside `projects/<slug>/artifacts/` (`brief-v1.md` -> `brief-v2.md`, `draft-v1.md` -> `draft-v2.md`). Earlier versions remain untouched on disk for comparison and rollback.
+- **Never overwrite a prior version.** Increment version suffixes monotonically inside `projects/<slug>/artifacts/` (`brief-v1.md` -> `brief-v2.md`, `draft-v1.md` -> `draft-v2.md`, `screenplay-v1.fountain` -> `screenplay-v2.fountain`). Earlier versions remain untouched on disk for comparison and rollback.
 - **Track active versions and upstream staleness in `STATE.md`.** `scripts/workflow_tool.py status <slug>` tracks active versions along the pipeline dependency order:
-  `brief` -> `pitches` -> `premise` -> `cast` / `characters` -> `world` -> `plot` -> `scene-weave` / `outline` -> `scenes` -> `draft`.
+  `brief` -> `pitches` -> `premise` -> `cast` / `characters` -> `world` -> `plot` -> `scene-weave` / `outline` -> `scenes` -> `draft` (or `source-story` / `scene-weave` -> `adaptation-map` -> `screenplay` for screenplays).
   Whenever an upstream artifact advances (for example, `premise-v2.md` is newer than `cast-v1.md`), mark affected downstream files under `## Stale Artifacts` in `STATE.md` and refresh them into new versions before delivery. `workflow_tool.py validate-deliverable` rejects any unresolved stale artifact.
-- **Keep every text file strictly under `100,000` bytes** (roughly 15,000 words). Split longer drafts cleanly into `draft-vN-part1.md`, `draft-vN-part2.md`, and so on. `workflow_tool.py check-repo` enforces this ceiling across the repository.
+- **Keep every text file strictly under `100,000` bytes** (roughly 15,000 words). Split longer drafts cleanly into `draft-vN-part1.md` / `-part2.md` (or `screenplay-vN-part1.fountain` / `-part2.fountain`), and `workflow_tool.py check-repo` enforces this ceiling across the repository.
 - **Save baseline snapshots before handover.** When handing a file to the writer for in-place edits during an `interactive` run or final delivery, save an untouched baseline copy in `projects/<slug>/handed-over/` or `projects/<slug>/deliverables/.baseline/` so `workflow_tool.py diff-edits <slug>` can detect and log human edits automatically.
 
 ---
@@ -94,16 +95,17 @@ Standing defaults live in [_config/writer.md](../_config/writer.md) and are reco
 
 StoryTest runs as a **single autonomous assistant** without splitting work across separate helper personas. Fresh critical distance is created mechanically through clean-room preparation and four sequential reading lenses:
 
-1. **Generate a clean reader copy first.** Before every critique pass—and before publishing final files to `deliverables/`—strip internal drafting trace notes, HTML comments, and trailing `## Verify` sections:
+1. **Generate a clean reader copy first.** Before every critique pass—and before publishing final files to `deliverables/`—strip internal drafting trace notes, HTML comments, `.fountain` `[[note]]` / `/* boneyard */` comments, and trailing `## Verify` sections:
    ```bash
    PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py clean-view \
      projects/<slug>/artifacts/draft-v1.md \
      --output projects/<slug>/critiques/clean-round-1.md
    ```
+   (When critiquing a Fountain screenplay, pass `artifacts/screenplay-vN.fountain` and `--output projects/<slug>/critiques/clean-round-1.fountain`.)
 2. **Apply all four sequential clean-room lenses in Stage `08`** (recording findings in `projects/<slug>/critiques/round-<k>.md` and `projects/<slug>/NOTES.md`):
-   - **Lens 1 — Goal Check (Excuse-Blind):** Compare the clean copy strictly against verbatim `request.md` and `## Pinned Request & Hard Constraints`. Catch dropped requirements, scope drift, or rationalized shortcuts.
-   - **Lens 2 — Cold First-Time Reader:** Read line by line as someone encountering the story for the first time. Note where clarity holds, where anticipation or care builds, where confusion or drag creeps in, and which story promises stay open.
-   - **Lens 3 — Craft & Counterfactual Stress-Test:** Evaluate load-bearing choices against the four frozen owner theories in `sources/` and run **Remove / Swap / Flip** counterfactual checks ([hard-to-vary/SKILL.md](../.claude/skills/hard-to-vary/SKILL.md)). In `revise-draft`, verify that author voice and sacred lines remain intact.
+   - **Lens 1 — Goal Check (Excuse-Blind):** Compare the clean copy strictly against verbatim `request.md` and `## Pinned Request & Hard Constraints`. Catch dropped requirements, scope drift, or rationalized shortcuts (plus running `screenplay_tool.py check --strict` when delivering a Fountain script).
+   - **Lens 2 — Cold First-Time Reader:** Read line by line as someone encountering the story for the first time. Note where clarity holds, where anticipation, care, or emotional resonance builds, where confusion or drag creeps in, and which story promises stay open.
+   - **Lens 3 — Craft & Counterfactual Stress-Test:** Evaluate load-bearing choices against the six frozen owner theories in `sources/` and run **Remove / Swap / Flip** counterfactual checks ([hard-to-vary/SKILL.md](../.claude/skills/hard-to-vary/SKILL.md)). In `revise-draft`, verify that author voice and sacred lines remain intact; in screenplay runs, verify that inner feeling reaches the screen through visible action, object, sound, or subtext rather than camera-invisible interior monologue.
    - **Lens 4 — Plain-Language & Contrastive-Why Audit:** Check human-facing files (`PROPOSALS.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`, `SUMMARY.md`, and `deliverables/`) against [plain-language-guide.md](plain-language-guide.md) and `workflow_tool.py check-jargon`. Confirm every explanation walks clearly from *what happens on the page* -> *what happens in the reader's mind* -> *what downstream payoff follows*, and states why rejected alternatives were not picked.
 3. **Execute surgical revisions in Stage `09`.** Write an exact-edit JSON order in `projects/<slug>/revisions/` and execute it through [apply_exact_edits.py](09-revision/scripts/apply_exact_edits.py) (which refuses to overwrite existing files and verifies `sacred_lines`, `untouched_sections`, and `forbidden_patterns`), archiving the diff receipt in `revisions/`.
 4. **Enforce the 2–3 round cap (`max_rounds`) and Final-Round Stopping Rule.** Complete at least **2 full critique-and-revision rounds**, capped at **`max_rounds` (default `3`)**. On the closing pass (Round 2 if converged, or Round 3 at the cap), obey the **Final-Round Stopping Rule**: fix **only newly introduced contradictions or mechanical slips**—never launch a fresh structural overhaul on the final pass.
@@ -140,7 +142,7 @@ The command appends one Markdown row per detected change directly to [owner-edit
 ## 8. Hard Prohibitions (What Never Enters an Output or Repo)
 
 - **No copied book text or ebook/PDF binaries.** Craft knowledge lives in the workshop's own plain words inside `.claude/skills/` and stage worksheets. Never copy book passages into outputs and never store `.epub`, `.mobi`, `.azw3`, or `.pdf` files in the repository.
-- **No edits to frozen owner theories.** The four theory files in `sources/` are read-only and guarded by [protect_frozen_files.py](../.claude/hooks/protect_frozen_files.py) and `workflow_tool.py check-repo`.
+- **No edits to frozen owner theories.** The six theory files in `sources/` are read-only and guarded by [protect_frozen_files.py](../.claude/hooks/protect_frozen_files.py) and `workflow_tool.py check-repo`.
 - **No internal tags, raw verdict codes, or technical jargon in human-facing files.** Every deliverable in `PROPOSALS.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md`, `SUMMARY.md`, and `deliverables/` must pass `workflow_tool.py check-jargon` with zero violations.
 - **No unverified claims.** Never mark a check as passing unless it actually ran; `not run` stays honestly labeled as `not run`.
 
@@ -165,23 +167,24 @@ Initialized from `templates/` by `workflow_tool.py init`:
 
 | Stage | Playbook | Primary Files Written Inside `projects/<slug>/` |
 | --- | --- | --- |
-| `01` | [01-brief-and-premise/CONTEXT.md](01-brief-and-premise/CONTEXT.md) | `request.md`, `STATE.md`, `NOTES.md` (with Subject & Domain Research & Axes), `OPEN_QUESTIONS.md`, `PROPOSALS.md`, `DECISIONS.md`, `artifacts/brief-vN.md`, `artifacts/draft-v1.md` (if supplied), `artifacts/pitches-vN.md`, `artifacts/premise-vN.md` |
+| `01` | [01-brief-and-premise/CONTEXT.md](01-brief-and-premise/CONTEXT.md) | `request.md`, `STATE.md`, `NOTES.md` (with Subject & Domain Research & Axes), `OPEN_QUESTIONS.md`, `PROPOSALS.md`, `DECISIONS.md`, `artifacts/brief-vN.md`, `artifacts/draft-v1.md` or `source-story-v1.md` (if supplied), `artifacts/pitches-vN.md`, `artifacts/premise-vN.md` |
 | `02` | [02-characters/CONTEXT.md](02-characters/CONTEXT.md) | `artifacts/cast-vN.md` + updates to `STATE.md`, `NOTES.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md` |
 | `03` | [03-world-and-symbols/CONTEXT.md](03-world-and-symbols/CONTEXT.md) | `artifacts/world-vN.md` + Subject & Domain Research updates in `NOTES.md`, `STATE.md`, `DECISIONS.md` |
 | `04` | [04-plot/CONTEXT.md](04-plot/CONTEXT.md) | `artifacts/plot-vN.md` + updates to `STATE.md`, `NOTES.md`, `DECISIONS.md`, `OPEN_QUESTIONS.md` |
 | `05` | [05-scene-weave/CONTEXT.md](05-scene-weave/CONTEXT.md) | `artifacts/scene-weave-vN.md` + updates to `STATE.md`, `NOTES.md` |
 | `06` | [06-scenes/CONTEXT.md](06-scenes/CONTEXT.md) | `artifacts/scenes-vN.md` (or `artifacts/draft-vN.md`) + updates to `STATE.md`, `NOTES.md` |
 | `07` | [07-dialogue/CONTEXT.md](07-dialogue/CONTEXT.md) | `artifacts/draft-vN.md` + updates to `STATE.md`, `NOTES.md` |
-| `08` | [08-critique/CONTEXT.md](08-critique/CONTEXT.md) | `critiques/clean-round-<k>.md`, `critiques/round-<k>.md` + four-lens ledger in `NOTES.md` |
-| `09` | [09-revision/CONTEXT.md](09-revision/CONTEXT.md) | `revisions/round-<k>-edits.json`, diff receipts, next `artifacts/*-v(N+1).md`, and verified clean `deliverables/` + `SUMMARY.md` |
+| `08` | [08-critique/CONTEXT.md](08-critique/CONTEXT.md) | `critiques/clean-round-<k>.md` (or `.fountain`), `critiques/round-<k>.md` + four-lens ledger in `NOTES.md` |
+| `09` | [09-revision/CONTEXT.md](09-revision/CONTEXT.md) | `revisions/round-<k>-edits.json`, diff receipts, next `artifacts/*-v(N+1).*`, and verified clean `deliverables/` + `SUMMARY.md` |
+| `10` | [10-screenplay/CONTEXT.md](10-screenplay/CONTEXT.md) | `artifacts/adaptation-map-v1.md`, `artifacts/screenplay-vN.fountain` + updates to `STATE.md`, `NOTES.md`, `DECISIONS.md` |
 
 ### Automated CLI Tooling (Always Use `PYTHONDONTWRITEBYTECODE=1 python3 -B`)
 
 ```bash
 # 1. Initialize an isolated project workspace
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py init <slug> \
-  --mode <new-story|revise-draft|craft-diagnosis|compare-drafts> \
-  --request "Your verbatim request" [--run-mode unaided|interactive] [--max-rounds 3] [--spoiler-free] [--chronology-known]
+  --mode <new-story|revise-draft|craft-diagnosis|compare-drafts|story-to-screenplay> \
+  --request "Your verbatim request" [--from-project <source-slug>] [--run-mode unaided|interactive] [--max-rounds 3] [--spoiler-free] [--chronology-known]
 
 # 2. Check cold-resume status, artifact versions, and staleness
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py status <slug> --json
@@ -196,10 +199,14 @@ PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py check-jargon proje
 # 5. Validate all deliverable quality gates before handover
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py validate-deliverable <slug> --json
 
-# 6. Log post-handover human edits into stages/owner-edits.md
+# 6. Verify Fountain screenplay structure, beat counts, and screen-externalizable checks
+PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/screenplay_tool.py check \
+  projects/<slug>/deliverables/screenplay-v2.fountain --strict --json
+
+# 7. Log post-handover human edits into stages/owner-edits.md
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py diff-edits <slug>
 
-# 7. Verify repository-wide integrity (frozen theories, size ceiling, links, single-agent rules)
+# 8. Verify repository-wide integrity (frozen theories, size ceiling, links, single-agent rules)
 PYTHONDONTWRITEBYTECODE=1 python3 -B scripts/workflow_tool.py check-repo --root . --json
 
 # Surgical revision & story-only paragraph counting (Stage 01 / Stage 09)

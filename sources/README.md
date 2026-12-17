@@ -13,16 +13,19 @@ To add a source of any kind, use the `add-source` skill (`.claude/skills/add-sou
 
 ## The owner's theories
 
-All four were supplied on 23 September 2026. Each builds on the one before.
+The original four theories were supplied on 23 September 2026; two foundational companion theories (`affective-resonance-theory.md` and `circumstance-and-agency-theory.md`) were approved and frozen on 16 December 2026 to cover the full spectrum of human emotion, temporal emotional maintenance, and diverse circumstances. Each builds on the ones before without modifying the original four.
 
 | File | Central claim, in one line | Builds on | Primary source of |
 |---|---|---|---|
-| `implied-world-theory.md` | A fictional world is never on the page; the audience infers it from what is shown. | nothing | `story-world` skill |
-| `gap-theory-of-narrative.md` | A narrative is a stack of five gaps that open and close over time. | Implied World | `plot` skill |
-| `anticipation-theory.md` | Suspense and fear come from what the audience expects might happen. | Implied World, Gap | `plot` skill, suspense module |
-| `bond-theory.md` | Audiences care about a character because of the relationship the story builds, not the character's traits. | Anticipation | `character` skill |
+| `implied-world-theory.md` | A fictional world is never on the page; the audience infers it from what is shown. | nothing | `story-world`, `screenplay` |
+| `gap-theory-of-narrative.md` | A narrative is a stack of five gaps that open and close over time. | Implied World | `plot`, `screenplay` |
+| `anticipation-theory.md` | Suspense and fear come from what the audience expects might happen. | Implied World, Gap | `plot` (suspense module) |
+| `bond-theory.md` | Audiences care about a character because of the relationship the story builds, not the character's traits. | Anticipation | `character` |
+| `affective-resonance-theory.md` | Across grief, joy, humour, longing, shame, anger, awe, and mixed states, audiences feel what an earned bond appraises and the character holds under restraint inside a prepared mood. | Anticipation, Bond | `emotion-and-circumstance`, `screenplay` |
+| `circumstance-and-agency-theory.md` | Stories span agonistic duels, impersonal systems, chronic conditions, domestic rituals, collective ensembles, and non-adversarial shifts, where agency lives in every costly choice open inside the world. | Implied World, Gap, Bond, Affective Resonance | `emotion-and-circumstance`, `plot`, `character` |
 
-The `dialogue` and `genre` skills have no owner theory of their own yet. They are built on what the four theories already say about talk and about genre, and they say so at the top.
+The `dialogue` and `genre` skills have no single dedicated theory file of their own yet; they are built on what the frozen theories already say about talk and about genre, and say so at the top. The `screenplay` skill builds on the Implied World, Gap, Affective Resonance, and Circumstance and Agency medium corollaries together with `dialogue` and `plot`.
+
 
 ## Registered works (not stored)
 
