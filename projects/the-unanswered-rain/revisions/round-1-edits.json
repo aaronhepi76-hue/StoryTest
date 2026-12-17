@@ -1,0 +1,63 @@
+{
+  "source": "../artifacts/screenplay-v2.fountain",
+  "target": "../artifacts/screenplay-v3.fountain",
+  "edits": [
+    {
+      "id": "R1-1",
+      "find": "Draft: v2 (mechanical title-card correction)",
+      "replace": "Draft: v3 (Round 1 surgical revision)",
+      "match": "one"
+    },
+    {
+      "id": "R1-2",
+      "find": "His body repeats the movement exactly. His eyes take a different direction.\n\nBeyond him, people in garments from other times repeat smaller tasks. A woman winds cloth around one wrist. A man lifts a broken tool toward a stump.\n\nTheir eyes turn toward the path too.",
+      "replace": "A blue-mended cuff enters at the edge of frame. Daichi's body repeats the movement exactly. His eyes follow the cuff.\n\nBeyond him, people in garments from other times repeat smaller tasks. A woman winds cloth around one wrist. A man lifts a broken tool toward a stump.\n\nTheir eyes turn toward the same small movement.",
+      "match": "one"
+    },
+    {
+      "id": "R1-3",
+      "find": "Mio folds a dry garment into her visiting basket. She puts the mended cuff on top.",
+      "replace": "Mio folds a dry garment into her visiting basket. She puts the mended cuff and Daichi's chipped cup on top.",
+      "match": "one"
+    },
+    {
+      "id": "R1-4",
+      "find": "Mio kneels beside him.\n\nMIO\nDaichi. Look at me twice.\n\nHis eyes follow a drop sliding down her sleeve. They do not return to her face on request.",
+      "replace": "Mio takes Daichi's chipped cup from her basket and holds it beneath his rising hand.\n\nMIO\nIt still pours straight.\n\nHis fingers pass over the rim without closing. The cup stays in Mio's hand.",
+      "match": "one"
+    },
+    {
+      "id": "R1-5",
+      "find": "Mio stops between them. Their eyes follow her movement, never settling on command.",
+      "replace": "Mio stops between them. Their eyes follow her as she steps closer to Ren.",
+      "match": "one"
+    },
+    {
+      "id": "R1-6",
+      "find": "At seventy, Mio's hands are knotted at the joints. She sets the cups down carefully. One has a new hairline beside its old chip.\n\nMio looks from Daichi to Ren. Then she feeds her own cord through her palm and leaves at forty.\n\nThe cups remain on dry moss.",
+      "replace": "At seventy, Mio's hands are knotted at the joints. One cup has a new hairline beside its old chip.\n\nMio looks from Daichi to Ren. Then she steps onto the dry side at forty and sets the cups down on the moss.\n\nThe cups remain where she leaves them.",
+      "match": "one"
+    }
+  ],
+  "checks": {
+    "forbidden_patterns": [
+      {"pattern": "[[", "scope": "all", "label": "unstripped Fountain note"},
+      {"pattern": "[from:", "scope": "all", "label": "internal source marker"},
+      {"pattern": "TITLE: THE UNANSWERED RAIN", "scope": "all", "label": "title card mistaken for speaker"}
+    ],
+    "sacred_lines": [
+      "It pours straight.",
+      "You can take his hand. You can't take him out.",
+      "But come back with it. Don't leave me with another person to visit.",
+      "His body takes the same half-step.",
+      "His eyes remain on Ren's hand.",
+      "And I'll leave.",
+      "CUT TO BLACK a finger's width above the stone.",
+      "No impact."
+    ],
+    "untouched_sections": [
+      "INT./EXT. MIO'S HOUSE - LATE AFTERNOON",
+      "EXT. CEDAR HOLLOW - FINAL VISIT - DUSK"
+    ]
+  }
+}

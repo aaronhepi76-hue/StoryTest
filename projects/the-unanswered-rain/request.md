@@ -1,0 +1,1 @@
+Write an anime style screenplay like Mushishi. It's a time travel story. There's some sort of risk where you can get stuck in a moment for eternity if you're not careful. The point is to question whether mystery is always worth exploring. Should be about 10 minute short film. Must be truely horrifying for a human viewer.

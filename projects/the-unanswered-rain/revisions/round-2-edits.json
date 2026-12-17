@@ -1,0 +1,55 @@
+{
+  "source": "../artifacts/screenplay-v3.fountain",
+  "target": "../artifacts/screenplay-v4.fountain",
+  "edits": [
+    {
+      "id": "R2-1",
+      "find": "Draft: v3 (Round 1 surgical revision)",
+      "replace": "Draft: v4 (Round 2 closing revision)",
+      "match": "one"
+    },
+    {
+      "id": "R2-2",
+      "find": "A blue-mended cuff enters at the edge of frame.",
+      "replace": "A blue-mended cuff crosses into view.",
+      "match": "one"
+    },
+    {
+      "id": "R2-3",
+      "find": "- v2 changes only the title-card formatting error found by the strict checker; v1 remains preserved.",
+      "replace": "- Round 1 findings and exact-edit receipt are recorded in revisions/round-1-log.md.\n- Round 2 closing edits are limited to mechanical slips and recorded in revisions/round-2-log.md.",
+      "match": "one"
+    },
+    {
+      "id": "R2-4",
+      "find": "- Strict syntax and runtime checks will be rerun on this version.",
+      "replace": "- Strict syntax and runtime checks passed on v3; final checks will run on v4.",
+      "match": "one"
+    }
+  ],
+  "checks": {
+    "forbidden_patterns": [
+      {"pattern": "[[", "scope": "all", "label": "unstripped Fountain note"},
+      {"pattern": "[from:", "scope": "all", "label": "internal source marker"},
+      {"pattern": "TITLE: THE UNANSWERED RAIN", "scope": "all", "label": "title card mistaken for speaker"},
+      {"pattern": "at the edge of frame", "scope": "story", "label": "camera-edge phrasing introduced in Round 1"}
+    ],
+    "sacred_lines": [
+      "It pours straight.",
+      "It still pours straight.",
+      "You can take his hand. You can't take him out.",
+      "But come back with it. Don't leave me with another person to visit.",
+      "His body takes the same half-step.",
+      "His eyes remain on Ren's hand.",
+      "And I'll leave.",
+      "CUT TO BLACK a finger's width above the stone.",
+      "No impact."
+    ],
+    "untouched_sections": [
+      "INT./EXT. MIO'S HOUSE - LATE AFTERNOON",
+      "EXT. CEDAR HOLLOW - SECOND VISIT - DUSK",
+      "EXT. CEDAR HOLLOW - FINAL VISIT - DUSK",
+      "EXT. CEDAR HOLLOW - YEARS LATER - DAY"
+    ]
+  }
+}
